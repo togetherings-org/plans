@@ -5,7 +5,7 @@
 #   * when something is merged into main here;
 #   * when an issue here is opened, edited, labelled, closed, and so on;
 #   * when an issue changes in another repository: its "Plans" workflow sends a "plans-changed" signal
-#     (needs the PLANS_DISPATCH_TOKEN organization secret: see README.md);
+#     (needs the organization's "Togetherings plans" GitHub App: see README.md);
 #   * from the Actions tab: GitHub Pages > Run workflow.
 #
 # One-time setup: Settings > Pages > Source: GitHub Actions.

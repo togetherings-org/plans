@@ -17,5 +17,6 @@
 - `tools/build_roadmap.py`: standard library only, no build step for `site/`. Run `python -m unittest discover -s
   tests` after changing it.
 - `.github/workflows/track-issues.yml` is called by every repository's `plans.yml` at `@main`: a change to it
-  reaches them all at once, so keep its inputs and secrets the same.
+  reaches them all at once, so keep its inputs and secrets the same. It uses the organization's GitHub App
+  (`PLANS_APP_CLIENT_ID`, `PLANS_APP_PRIVATE_KEY`), not personal tokens.
 - Changes reach `main` through pull requests whose **Checks passed** job is green; the owner merges.

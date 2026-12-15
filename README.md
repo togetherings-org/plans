@@ -44,20 +44,21 @@ Closed issues stay under **Done lately** for 60 days.
 
 ### Organization settings it needs
 
-Set once, in the organization's **Settings > Secrets and variables > Actions**:
+The workflows use a GitHub App that belongs to the organization, **Togetherings plans**. Its key doesn't expire:
+each time a workflow runs, it makes a token that lasts an hour at most and has only what that step needs (the board
+for adding issues, and the plans repository for asking for the page to be built again).
 
-- **Variable `PLANS_PROJECT_URL`:** the board's address, like `https://github.com/orgs/togetherings-org/projects/1`.
-- **Secret `PROJECT_TOKEN`:** a fine-grained token (owner togetherings-org, all public repositories) with
-  **Organization > Projects: read and write**, and **Repository > Issues: read-only** and **Pull requests:
-  read-only**. It adds issues to the board.
-- **Secret `PLANS_DISPATCH_TOKEN`:** a fine-grained token (owner togetherings-org, only the `plans` repository)
-  with **Repository > Contents: read and write**. It lets other repositories ask for the page to be built again.
+The app has **Organization > Projects: read and write**, and **Repository > Contents: read and write**, **Issues:
+read-only**, and **Pull requests: read-only**, and is installed on all the organization's repositories.
 
-Both secrets are available to the public repositories (on GitHub's free plan, organization secrets can't reach
-private ones). Without them nothing breaks: the workflows say what's missing and pass.
+In the organization's **Settings > Secrets and variables > Actions**:
 
-**The tokens expire.** GitHub emails a reminder about a week before. To renew one: open it in your account's
-**Settings > Developer settings > Personal access tokens > Fine-grained tokens**, click **Regenerate token**, choose a
-new expiry date, and paste the new value into the organization's secret of the same name. An expired
-`PROJECT_TOKEN` shows as a failed "Plans" run on the next new issue; an expired `PLANS_DISPATCH_TOKEN`, as a failed
-run when an issue changes outside this repository (the page still rebuilds when an issue here changes).
+- **Variable `PLANS_PROJECT_URL`:** the board's address, `https://github.com/orgs/togetherings-org/projects/1`.
+- **Variable `PLANS_APP_CLIENT_ID`:** the app's Client ID (on the app's settings page).
+- **Secret `PLANS_APP_PRIVATE_KEY`:** the app's private key: the whole `.pem` file, from `-----BEGIN` to the end.
+
+Secrets reach the public repositories (on GitHub's free plan, organization secrets can't reach private ones).
+Without these settings nothing breaks: the workflows say what's missing and pass.
+
+**If the key is ever lost or leaked:** on the app's settings page, generate a new private key, put it in the
+secret, and delete the old key there.
