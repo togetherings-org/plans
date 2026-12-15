@@ -9,6 +9,9 @@ Each open issue goes under one stage, decided by its labels (see README.md):
 - Closed issues show under Done lately for `done_days` days, unless they were closed as not planned.
 - An open issue labelled "status" ("<name>: where it stands") isn't under a stage: it's linked by the repository's
   heading, as the place that says how things stand.
+- Within a stage, issues with an "area: <name>" label are grouped under that area's heading (`areas` in
+  roadmap.json, in that order; the rest come last, under "Other"). A sub-issue is listed under its parent issue when
+  both are in the same stage.
 Pull requests are left off: the issues say what they're for.
 
 Standard library only. Writes index.html, roadmap.css and roadmap.json (the same data, for other tools).
@@ -34,6 +37,9 @@ STAGES = [
     ("ideas", "Ideas"),
     ("done", "Done lately"),
 ]
+
+
+AREA = "area:"
 
 
 class RoadmapError(Exception):
@@ -135,7 +141,7 @@ def collect(source, config, now):
             groups.append((part["label"], part["name"], base + "/issues?q=" + urllib.parse.quote("label:" + part["label"]),
                            [i for i in issues if part["label"] in _labels(i)]))
         for key, name, url, group in groups:
-            section = _section(key, name, url, group, now, config)
+            section = _section(key, name, url, group, now, config, repo["name"])
             if section:
                 sections.append(section)
     return sections
@@ -145,7 +151,7 @@ def _labels(issue):
     return {l["name"] if isinstance(l, dict) else l for l in issue.get("labels", [])}
 
 
-def _section(key, name, url, issues, now, config):
+def _section(key, name, url, issues, now, config, repo):
     """One section of the page: its issues by stage, and its "where it stands" issue. None when it has nothing."""
     stages, status = {k: [] for k, _ in STAGES}, None
     for issue in issues:
@@ -157,8 +163,10 @@ def _section(key, name, url, issues, now, config):
         stage = stage_of(issue, now, config.get("done_days", 60))
         if stage is None:
             continue
+        areas = sorted(l[len(AREA):].strip() for l in labels if l.startswith(AREA))
         stages[stage].append({
             "number": issue["number"], "title": issue["title"], "url": issue["html_url"],
+            "area": areas[0] if areas else None, "parent": _parent(issue, config["org"], repo),
             "from_claude": "from-claude" in labels, "translation": "translation" in labels,
             "updated": issue.get("updated_at"), "closed": issue.get("closed_at"),
         })
@@ -172,8 +180,50 @@ def _section(key, name, url, issues, now, config):
     return {"repo": key, "name": name, "url": url, "status": status, "stages": stages}
 
 
+def _parent(issue, org, repo):
+    """The number of the issue's parent issue, when the parent is in the same repository."""
+    url = issue.get("parent_issue_url") or ""
+    prefix = "https://api.github.com/repos/%s/%s/issues/" % (org, repo)
+    if url.lower().startswith(prefix.lower()) and url[len(prefix):].isdigit():
+        return int(url[len(prefix):])
+    return None
+
+
 def esc(text):
     return html.escape(str(text), quote=True)
+
+
+def group_by_area(items, areas):
+    """[(heading, items)]: the areas in roadmap.json's order, then any others by name, then "Other". A single
+    (None, items) when no item has an area."""
+    if not any(i.get("area") for i in items):
+        return [(None, items)]
+    keys = list(areas) + sorted({i["area"] for i in items if i.get("area") and i["area"] not in areas})
+    groups = [(areas.get(k, k[:1].upper() + k[1:]), [i for i in items if i.get("area") == k]) for k in keys]
+    groups.append(("Other", [i for i in items if not i.get("area")]))
+    return [(name, group) for name, group in groups if group]
+
+
+def _item(i, children):
+    notes = []
+    if i["from_claude"]:
+        notes.append('<span class="chip">Suggested by Claude</span>')
+    if i["translation"]:
+        notes.append('<span class="chip">Translation</span>')
+    sub = ('<ul class="subs">%s</ul>' % "".join(_item(c, []) for c in children)) if children else ""
+    return ('<li><a href="%s">%s</a>%s%s</li>'
+            % (esc(i["url"]), esc(i["title"]), (" " + " ".join(notes)) if notes else "", sub))
+
+
+def _list(items):
+    """A list of issues, with each sub-issue under its parent when the parent is in the same list."""
+    here = {i["number"] for i in items}
+    children = {}
+    for i in items:
+        if i.get("parent") in here:
+            children.setdefault(i["parent"], []).append(i)
+    return "<ul>%s</ul>" % "".join(_item(i, children.get(i["number"], []))
+                                   for i in items if i.get("parent") not in here)
 
 
 def render(sections, config, now):
@@ -189,16 +239,14 @@ def render(sections, config, now):
             items = s["stages"][key]
             if not items:
                 continue
-            lis = []
-            for i in items:
-                notes = []
-                if i["from_claude"]:
-                    notes.append('<span class="chip">Suggested by Claude</span>')
-                if i["translation"]:
-                    notes.append('<span class="chip">Translation</span>')
-                lis.append('<li><a href="%s">%s</a>%s</li>'
-                           % (esc(i["url"]), esc(i["title"]), (" " + " ".join(notes)) if notes else ""))
-            columns.append('<div class="stage stage-%s"><h3>%s</h3><ul>%s</ul></div>' % (key, title, "".join(lis)))
+            groups = group_by_area(items, config.get("areas", {}))
+            if len(groups) == 1 and groups[0][0] is None:
+                inner, grouped = _list(items), ""
+            else:
+                inner = '<div class="areas">%s</div>' % "".join(
+                    '<div class="area"><h4>%s</h4>%s</div>' % (esc(name), _list(group)) for name, group in groups)
+                grouped = " grouped"
+            columns.append('<div class="stage stage-%s%s"><h3>%s</h3>%s</div>' % (key, grouped, title, inner))
         status = ('<p class="status"><a href="%s">Where it stands</a></p>' % esc(s["status"]["url"])) if s["status"] else ""
         stages = '<div class="stages">%s</div>' % "".join(columns) if columns else ""
         body.append('<section class="repo" id="%s"><h2>%s</h2>%s%s'

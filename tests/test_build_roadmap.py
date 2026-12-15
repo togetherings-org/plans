@@ -47,8 +47,30 @@ class RoadmapTest(unittest.TestCase):
         self.assertEqual(self.titles("lit", "in-progress"), ["Lessons 17 to 20"])
         self.assertEqual(self.titles("lit", "planned"), ["French lessons"])
         self.assertEqual(self.titles("lit", "bugs"), ["Typing stops after About"])
-        self.assertEqual(self.titles("plans", "ideas"), ["A game about running a shop", "Achievements across games <b>"])
+        self.assertEqual(self.titles("plans", "ideas"), ["A game about running a shop", "Achievements across games <b>",
+                                                         "Badges to take elsewhere", "Something without an area"])
         self.assertEqual(self.titles("zebra-game", "ideas"), ["Stripes"])
+
+    def test_areas_group_ideas_in_the_order_of_roadmap_json(self):
+        ideas = self.by_repo["plans"]["stages"]["ideas"]
+        self.assertEqual([i["area"] for i in ideas], ["games", "all games", "all games", None])
+        groups = build_roadmap.group_by_area(ideas, self.config["areas"])
+        self.assertEqual([(name, [i["number"] for i in g]) for name, g in groups],
+                         [("New games", [1]), ("For every game", [2, 4]), ("Other", [5])])
+        self.assertIn('<div class="stage stage-ideas grouped">', self.page)
+        self.assertIn("<h4>New games</h4>", self.page)
+        self.assertLess(self.page.index("<h4>For every game</h4>"), self.page.index("<h4>Other</h4>"))
+        # A repository whose issues have no area keeps one plain list.
+        self.assertEqual(build_roadmap.group_by_area(self.by_repo["zebra-game"]["stages"]["ideas"], {}),
+                         [(None, self.by_repo["zebra-game"]["stages"]["ideas"])])
+        self.assertNotIn("<h4>", self.page.split('id="zebra-game"')[1])
+
+    def test_sub_issues_are_listed_under_their_parent(self):
+        self.assertEqual(self.by_repo["plans"]["stages"]["ideas"][2]["parent"], 2)
+        self.assertIn('Achievements across games &lt;b&gt;</a> <span class="chip">Suggested by Claude</span><ul class="subs">'
+                      '<li><a href="https://github.com/togetherings-org/plans/issues/4">Badges to take elsewhere</a></li></ul>',
+                      self.page)
+        self.assertEqual(self.page.count("Badges to take elsewhere"), 1)
 
     def test_questions_and_pull_requests_are_left_off(self):
         everything = [i["title"] for s in self.sections for v in s["stages"].values() for i in v]
