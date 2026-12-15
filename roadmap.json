@@ -15,6 +15,12 @@
     "server": "On the server",
     "organization": "How we work"
   },
+  "parts": {
+    "edugame-hub": [
+      {"label": "wiki-blaze", "name": "Wiki BLAZE"},
+      {"label": "smoke-signals", "name": "Smoke Signals"}
+    ]
+  },
   "names": {
     "plans": "New projects, and ideas for everything",
     "lit": "LIT",

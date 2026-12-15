@@ -25,6 +25,7 @@ import os
 import shutil
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -126,39 +127,57 @@ def collect(source, config, now):
     order = list(names)
     repos = sorted((r for r in source.repos() if r["name"] not in skip),
                    key=lambda r: (order.index(r["name"]) if r["name"] in order else len(order), r["name"].lower()))
+    parts = config.get("parts", {})
     sections = []
     for repo in repos:
-        stages, status = {key: [] for key, _ in STAGES}, None
-        for issue in source.issues(repo["name"]):
-            if "pull_request" in issue:
-                continue
-            names_ = {l["name"] if isinstance(l, dict) else l for l in issue.get("labels", [])}
-            if "status" in names_:
-                if issue.get("state") == "open" and (status is None or issue["number"] < status["number"]):
-                    status = {"number": issue["number"], "title": issue["title"], "url": issue["html_url"]}
-                continue
-            stage = stage_of(issue, now, config.get("done_days", 60))
-            if stage is None:
-                continue
-            labels = [l["name"] if isinstance(l, dict) else l for l in issue.get("labels", [])]
-            areas = [l[len(AREA):].strip() for l in labels if l.startswith(AREA)]
-            stages[stage].append({
-                "number": issue["number"], "title": issue["title"], "url": issue["html_url"],
-                "area": areas[0] if areas else None, "parent": _parent(issue, config["org"], repo["name"]),
-                "from_claude": "from-claude" in labels, "translation": "translation" in labels,
-                "updated": issue.get("updated_at"), "closed": issue.get("closed_at"),
-            })
-        if not any(stages.values()) and status is None:
-            continue
-        for key, items in stages.items():
-            if key == "done":
-                items.sort(key=lambda i: i["closed"] or "", reverse=True)
-            else:
-                items.sort(key=lambda i: i["number"])
-        sections.append({"repo": repo["name"], "name": names.get(repo["name"], repo["name"]),
-                         "url": "https://github.com/%s/%s" % (config["org"], repo["name"]), "status": status,
-                         "stages": stages})
+        issues = [i for i in source.issues(repo["name"]) if "pull_request" not in i]
+        base = "https://github.com/%s/%s" % (config["org"], repo["name"])
+        mine = parts.get(repo["name"], [])
+        part_labels = {p["label"] for p in mine}
+        rest = [i for i in issues if not (_labels(i) & part_labels)]
+        groups = [(repo["name"], names.get(repo["name"], repo["name"]), base + "/issues", rest)]
+        # Games that live inside another repository (Wiki BLAZE in edugame-hub) get their own sections, from a label.
+        for part in mine:
+            groups.append((part["label"], part["name"], base + "/issues?q=" + urllib.parse.quote("label:" + part["label"]),
+                           [i for i in issues if part["label"] in _labels(i)]))
+        for key, name, url, group in groups:
+            section = _section(key, name, url, group, now, config, repo["name"])
+            if section:
+                sections.append(section)
     return sections
+
+
+def _labels(issue):
+    return {l["name"] if isinstance(l, dict) else l for l in issue.get("labels", [])}
+
+
+def _section(key, name, url, issues, now, config, repo):
+    """One section of the page: its issues by stage, and its "where it stands" issue. None when it has nothing."""
+    stages, status = {k: [] for k, _ in STAGES}, None
+    for issue in issues:
+        labels = _labels(issue)
+        if "status" in labels:
+            if issue.get("state") == "open" and (status is None or issue["number"] < status["number"]):
+                status = {"number": issue["number"], "title": issue["title"], "url": issue["html_url"]}
+            continue
+        stage = stage_of(issue, now, config.get("done_days", 60))
+        if stage is None:
+            continue
+        areas = sorted(l[len(AREA):].strip() for l in labels if l.startswith(AREA))
+        stages[stage].append({
+            "number": issue["number"], "title": issue["title"], "url": issue["html_url"],
+            "area": areas[0] if areas else None, "parent": _parent(issue, config["org"], repo),
+            "from_claude": "from-claude" in labels, "translation": "translation" in labels,
+            "updated": issue.get("updated_at"), "closed": issue.get("closed_at"),
+        })
+    if not any(stages.values()) and status is None:
+        return None
+    for k, items in stages.items():
+        if k == "done":
+            items.sort(key=lambda i: i["closed"] or "", reverse=True)
+        else:
+            items.sort(key=lambda i: i["number"])
+    return {"repo": key, "name": name, "url": url, "status": status, "stages": stages}
 
 
 def _parent(issue, org, repo):
@@ -231,7 +250,7 @@ def render(sections, config, now):
         status = ('<p class="status"><a href="%s">Where it stands</a></p>' % esc(s["status"]["url"])) if s["status"] else ""
         stages = '<div class="stages">%s</div>' % "".join(columns) if columns else ""
         body.append('<section class="repo" id="%s"><h2>%s</h2>%s%s'
-                    '<p class="more"><a href="%s/issues">Every issue on GitHub</a></p></section>'
+                    '<p class="more"><a href="%s">Every issue on GitHub</a></p></section>'
                     % (esc(s["repo"]), esc(s["name"]), status, stages, esc(s["url"])))
     board = (' or on the <a href="%s">project board</a>' % esc(config["board"])) if config.get("board") else ""
     nothing = '<p class="nothing">Nothing is planned yet.</p>' if not sections else ""

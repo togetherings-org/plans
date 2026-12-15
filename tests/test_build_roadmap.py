@@ -30,7 +30,7 @@ class RoadmapTest(unittest.TestCase):
         return [i["title"] for i in self.by_repo[repo]["stages"][stage]]
 
     def test_order_follows_names_then_the_rest(self):
-        self.assertEqual([s["repo"] for s in self.sections], ["plans", "lit", "singe", "zebra-game"])
+        self.assertEqual([s["repo"] for s in self.sections], ["plans", "lit", "singe", "edugame-hub", "wiki-blaze", "smoke-signals", "zebra-game"])
 
     def test_skipped_and_empty_repositories_are_left_off(self):
         self.assertNotIn(".github", self.by_repo)
@@ -94,7 +94,15 @@ class RoadmapTest(unittest.TestCase):
     def test_files(self):
         self.assertTrue(os.path.exists(os.path.join(self.out, "roadmap.css")))
         with open(os.path.join(self.out, "roadmap.json"), encoding="utf-8") as f:
-            self.assertEqual(len(json.load(f)["sections"]), 4)
+            self.assertEqual(len(json.load(f)["sections"]), 7)
+
+    def test_games_inside_a_repository_get_their_own_sections(self):
+        self.assertEqual(self.titles("edugame-hub", "planned"), ["Scoreboards for groups"])
+        self.assertEqual(self.titles("wiki-blaze", "ideas"), ["Wiki BLAZE: a French Wikipedia"])
+        self.assertNotIn("Wiki BLAZE: a French Wikipedia", [i["title"] for v in self.by_repo["edugame-hub"]["stages"].values() for i in v])
+        self.assertEqual(self.by_repo["smoke-signals"]["status"]["number"], 22)
+        self.assertEqual(self.by_repo["wiki-blaze"]["name"], "Wiki BLAZE")
+        self.assertIn('href="https://github.com/togetherings-org/edugame-hub/issues?q=label%3Awiki-blaze"', self.page)
 
     def test_next_link(self):
         header = '<https://api.github.com/x?page=2>; rel="next", <https://api.github.com/x?page=5>; rel="last"'
