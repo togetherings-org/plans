@@ -18,7 +18,7 @@ Where Togetherings plans its games and tools: what's being made, what's planned,
 
 ## Labels
 
-Every repository has the same labels.
+Every repository has the same labels, and this repository also has area labels (below).
 
 | Kind | Labels |
 |---|---|
@@ -30,6 +30,27 @@ Every repository has the same labels.
 On the roadmap page, an issue is under **Being made** (`in progress`), **Planned** (`planned`), **Problems to fix**
 (`bug`), or **Ideas** (anything else that's open). Questions are left off, and so are issues closed as not planned.
 Closed issues stay under **Done lately** for 60 days.
+
+### Areas (this repository only)
+
+Each issue here has one area label, so ideas for many different things stay easy to find. The roadmap page groups
+each stage by area, under the headings in `roadmap.json` (`areas`), and the board can filter by them
+(`label:"area: server"`). Issues in a game's own repository don't need one: the repository says what they're about.
+
+| Label | What goes there |
+|---|---|
+| `area: games` | New games |
+| `area: lessons` | New lessons and subjects |
+| `area: all games` | Features every game shares, through Edugame Kit, Edugame Hub, or the website |
+| `area: server` | Internet-in-a-Box and the programs on the server |
+| `area: organization` | GitHub and how the project runs |
+
+### Sub-issues
+
+When an idea is part of a bigger one, it's added to that issue as a sub-issue (on GitHub, **Create sub-issue** or
+**Add existing issue** at the bottom of the parent). The parent shows how many are done, and the roadmap page lists
+a sub-issue under its parent. For example, the command line and HTML lessons are part of the coding lessons, and
+a subject from "Subjects not covered yet" that's taken further becomes a sub-issue of it.
 
 ## How it works
 

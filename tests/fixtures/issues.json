@@ -29,6 +29,9 @@
      },
      {
       "name": "from-owner"
+     },
+     {
+      "name": "area: games"
      }
     ],
     "updated_at": "2026-12-10T10:00:00Z"
@@ -44,6 +47,37 @@
      },
      {
       "name": "from-claude"
+     },
+     {
+      "name": "area: all games"
+     }
+    ],
+    "updated_at": "2026-12-10T10:00:00Z"
+   },
+   {
+    "number": 4,
+    "title": "Badges to take elsewhere",
+    "html_url": "https://github.com/togetherings-org/plans/issues/4",
+    "state": "open",
+    "labels": [
+     {
+      "name": "idea"
+     },
+     {
+      "name": "area: all games"
+     }
+    ],
+    "parent_issue_url": "https://api.github.com/repos/togetherings-org/plans/issues/2",
+    "updated_at": "2026-12-10T10:00:00Z"
+   },
+   {
+    "number": 5,
+    "title": "Something without an area",
+    "html_url": "https://github.com/togetherings-org/plans/issues/5",
+    "state": "open",
+    "labels": [
+     {
+      "name": "idea"
      }
     ],
     "updated_at": "2026-12-10T10:00:00Z"

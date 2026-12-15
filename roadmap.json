@@ -1,5 +1,5 @@
 {
-  "_about": "Settings for the roadmap page (tools/build_roadmap.py). names: what each repository is called on the page, in the order they're shown (repositories not listed come after, by name). skip: repositories left off the page. done_days: how long a closed issue stays under Done lately.",
+  "_about": "Settings for the roadmap page (tools/build_roadmap.py). names: what each repository is called on the page, in the order they're shown (repositories not listed come after, by name). skip: repositories left off the page. done_days: how long a closed issue stays under Done lately. areas: the heading for each \"area: <name>\" label, in the order the groups are shown.",
   "org": "togetherings-org",
   "title": "Plans and ideas",
   "maker": "Togetherings",
@@ -8,6 +8,13 @@
   "board": "https://github.com/orgs/togetherings-org/projects/1",
   "done_days": 60,
   "skip": [".github"],
+  "areas": {
+    "games": "New games",
+    "lessons": "New lessons",
+    "all games": "For every game",
+    "server": "On the server",
+    "organization": "How we work"
+  },
   "names": {
     "plans": "New projects, and ideas for everything",
     "lit": "LIT",
