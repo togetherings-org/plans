@@ -47,10 +47,17 @@ Closed issues stay under **Done lately** for 60 days.
 Set once, in the organization's **Settings > Secrets and variables > Actions**:
 
 - **Variable `PLANS_PROJECT_URL`:** the board's address, like `https://github.com/orgs/togetherings-org/projects/1`.
-- **Secret `PROJECT_TOKEN`:** a fine-grained token (owner togetherings-org, all repositories) with
+- **Secret `PROJECT_TOKEN`:** a fine-grained token (owner togetherings-org, all public repositories) with
   **Organization > Projects: read and write**, and **Repository > Issues: read-only** and **Pull requests:
   read-only**. It adds issues to the board.
 - **Secret `PLANS_DISPATCH_TOKEN`:** a fine-grained token (owner togetherings-org, only the `plans` repository)
   with **Repository > Contents: read and write**. It lets other repositories ask for the page to be built again.
 
-Without them nothing breaks: the workflows say what's missing and pass.
+Both secrets are available to the public repositories (on GitHub's free plan, organization secrets can't reach
+private ones). Without them nothing breaks: the workflows say what's missing and pass.
+
+**The tokens expire.** GitHub emails a reminder about a week before. To renew one: open it in your account's
+**Settings > Developer settings > Personal access tokens > Fine-grained tokens**, click **Regenerate token**, choose a
+new expiry date, and paste the new value into the organization's secret of the same name. An expired
+`PROJECT_TOKEN` shows as a failed "Plans" run on the next new issue; an expired `PLANS_DISPATCH_TOKEN`, as a failed
+run when an issue changes outside this repository (the page still rebuilds when an issue here changes).
