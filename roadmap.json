@@ -1,0 +1,29 @@
+{
+  "_about": "Settings for the roadmap page (tools/build_roadmap.py). names: what each repository is called on the page, in the order they're shown (repositories not listed come after, by name). skip: repositories left off the page. done_days: how long a closed issue stays under Done lately.",
+  "org": "togetherings-org",
+  "title": "Plans and ideas",
+  "maker": "Togetherings",
+  "site": "https://faya.togetherings.org/",
+  "url": "https://faya.togetherings.org/plans/",
+  "board": "https://github.com/orgs/togetherings-org/projects/1",
+  "done_days": 60,
+  "skip": [".github"],
+  "names": {
+    "plans": "New projects, and ideas for everything",
+    "lit": "LIT",
+    "singe": "Singe Maps",
+    "wick": "WICK",
+    "flame": "Flame Music",
+    "sparkle": "Sparkle",
+    "talking-pages": "Talking Pages",
+    "digital-skills": "Faya Digital Skills",
+    "bobo-na-mi": "Bobo na Mi",
+    "plenty-heaps": "Plenty Heaps",
+    "beacon-hunt": "BeaconHunt",
+    "edugame-kit": "Edugame Kit",
+    "edugame-hub": "Edugame Hub",
+    "edugame-template": "Edugame Template",
+    "togetherings-org.github.io": "The Faya Games website",
+    "calibre-web": "Calibre-Web with Talking Pages"
+  }
+}

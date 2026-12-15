@@ -1,0 +1,62 @@
+# What every togetherings-org repository does when one of its issues changes (each repository's own
+# .github/workflows/plans.yml calls this one, so changes here reach them all):
+#   * a new (or reopened, or moved-in) issue is added to the project board;
+#   * the roadmap page is built again, so it shows the change.
+#
+# Needs, in the organization's settings (see README.md):
+#   * variable PLANS_PROJECT_URL: the board's address, like https://github.com/orgs/togetherings-org/projects/1
+#   * secret PROJECT_TOKEN: adds issues to the board
+#   * secret PLANS_DISPATCH_TOKEN: tells the plans repository to build the roadmap page again
+# Until they're set, the steps that need them say so and pass.
+name: Track issues
+
+on:
+  workflow_call:
+    secrets:
+      PROJECT_TOKEN:
+        required: false
+      PLANS_DISPATCH_TOKEN:
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  board:
+    name: Add to the board
+    if: contains(fromJSON('["opened", "reopened", "transferred"]'), github.event.action)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the settings
+        id: ready
+        env:
+          URL: ${{ vars.PLANS_PROJECT_URL }}
+          TOKEN: ${{ secrets.PROJECT_TOKEN }}
+        run: |
+          if [ -z "$URL" ] || [ -z "$TOKEN" ]; then
+            echo "::notice::Not added to the board: the organization needs the PLANS_PROJECT_URL variable and the PROJECT_TOKEN secret (see togetherings-org/plans README.md)."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.ready.outputs.ok == 'true'
+        uses: actions/add-to-project@v2.0.1
+        with:
+          project-url: ${{ vars.PLANS_PROJECT_URL }}
+          github-token: ${{ secrets.PROJECT_TOKEN }}
+
+  roadmap:
+    name: Build the roadmap again
+    # The plans repository's own Pages workflow already runs on its issues.
+    if: github.repository != 'togetherings-org/plans'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Tell the plans repository
+        env:
+          GH_TOKEN: ${{ secrets.PLANS_DISPATCH_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::notice::The roadmap page wasn't told: the organization needs the PLANS_DISPATCH_TOKEN secret (see togetherings-org/plans README.md)."
+            exit 0
+          fi
+          gh api repos/togetherings-org/plans/dispatches -f event_type=plans-changed

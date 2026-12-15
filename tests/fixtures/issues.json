@@ -1,0 +1,199 @@
+{
+ "repos": [
+  {
+   "name": "lit"
+  },
+  {
+   "name": "plans"
+  },
+  {
+   "name": ".github"
+  },
+  {
+   "name": "zebra-game"
+  },
+  {
+   "name": "singe"
+  }
+ ],
+ "issues": {
+  "plans": [
+   {
+    "number": 1,
+    "title": "A game about running a shop",
+    "html_url": "https://github.com/togetherings-org/plans/issues/1",
+    "state": "open",
+    "labels": [
+     {
+      "name": "idea"
+     },
+     {
+      "name": "from-owner"
+     }
+    ],
+    "updated_at": "2026-12-10T10:00:00Z"
+   },
+   {
+    "number": 2,
+    "title": "Achievements across games <b>",
+    "html_url": "https://github.com/togetherings-org/plans/issues/2",
+    "state": "open",
+    "labels": [
+     {
+      "name": "enhancement"
+     },
+     {
+      "name": "from-claude"
+     }
+    ],
+    "updated_at": "2026-12-10T10:00:00Z"
+   }
+  ],
+  "lit": [
+   {
+    "number": 30,
+    "title": "Lessons 17 to 20",
+    "html_url": "https://github.com/togetherings-org/lit/issues/30",
+    "state": "open",
+    "labels": [
+     {
+      "name": "in progress"
+     }
+    ]
+   },
+   {
+    "number": 31,
+    "title": "French lessons",
+    "html_url": "https://github.com/togetherings-org/lit/issues/31",
+    "state": "open",
+    "labels": [
+     {
+      "name": "planned"
+     },
+     {
+      "name": "translation"
+     }
+    ]
+   },
+   {
+    "number": 32,
+    "title": "Typing stops after About",
+    "html_url": "https://github.com/togetherings-org/lit/issues/32",
+    "state": "open",
+    "labels": [
+     {
+      "name": "bug"
+     }
+    ]
+   },
+   {
+    "number": 33,
+    "title": "How do I add LIT to Moodle?",
+    "html_url": "https://github.com/togetherings-org/lit/issues/33",
+    "state": "open",
+    "labels": [
+     {
+      "name": "question"
+     }
+    ]
+   },
+   {
+    "number": 34,
+    "title": "Lesson 16",
+    "html_url": "https://github.com/togetherings-org/lit/issues/34",
+    "state": "closed",
+    "state_reason": "completed",
+    "closed_at": "2026-12-01T10:00:00Z",
+    "labels": []
+   },
+   {
+    "number": 35,
+    "title": "Old lesson",
+    "html_url": "https://github.com/togetherings-org/lit/issues/35",
+    "state": "closed",
+    "state_reason": "completed",
+    "closed_at": "2026-06-01T10:00:00Z",
+    "labels": []
+   },
+   {
+    "number": 36,
+    "title": "Dropped idea",
+    "html_url": "https://github.com/togetherings-org/lit/issues/36",
+    "state": "closed",
+    "state_reason": "not_planned",
+    "closed_at": "2026-12-05T10:00:00Z",
+    "labels": []
+   },
+   {
+    "number": 37,
+    "title": "Lesson 15",
+    "html_url": "https://github.com/togetherings-org/lit/issues/37",
+    "state": "closed",
+    "state_reason": "completed",
+    "closed_at": "2026-12-08T10:00:00Z",
+    "labels": []
+   },
+   {
+    "number": 38,
+    "title": "A pull request",
+    "html_url": "https://github.com/togetherings-org/lit/pull/38",
+    "state": "open",
+    "labels": [],
+    "pull_request": {}
+   },
+   {
+    "number": 3,
+    "title": "LIT: where it stands",
+    "html_url": "https://github.com/togetherings-org/lit/issues/3",
+    "state": "open",
+    "labels": [
+     {
+      "name": "status"
+     }
+    ]
+   }
+  ],
+  "zebra-game": [
+   {
+    "number": 1,
+    "title": "Stripes",
+    "html_url": "https://github.com/togetherings-org/zebra-game/issues/1",
+    "state": "open",
+    "labels": []
+   }
+  ],
+  ".github": [
+   {
+    "number": 1,
+    "title": "Hidden",
+    "html_url": "https://github.com/togetherings-org/.github/issues/1",
+    "state": "open",
+    "labels": []
+   }
+  ],
+  "singe": [
+   {
+    "number": 2,
+    "title": "Only a question",
+    "html_url": "https://github.com/togetherings-org/singe/issues/2",
+    "state": "open",
+    "labels": [
+     {
+      "name": "question"
+     }
+    ]
+   },
+   {
+    "number": 1,
+    "title": "Singe Maps: where it stands",
+    "html_url": "https://github.com/togetherings-org/singe/issues/1",
+    "state": "open",
+    "labels": [
+     {
+      "name": "status"
+     }
+    ]
+   }
+  ]
+ }
+}

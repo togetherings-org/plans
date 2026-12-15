@@ -1,0 +1,249 @@
+"""Build the roadmap page (faya.togetherings.org/plans/) from the issues of every togetherings-org repository.
+
+    python tools/build_roadmap.py -o _site                       read the issues on GitHub (GITHUB_TOKEN if set)
+    python tools/build_roadmap.py -o _site --from FILE.json      read them from a file, for tests
+
+Each open issue goes under one stage, decided by its labels (see README.md):
+- "in progress" -> Being made; "planned" -> Planned; "bug" -> Problems to fix; anything else -> Ideas.
+- Issues labelled "question" (and nothing to say they're planned) are left off: they aren't plans.
+- Closed issues show under Done lately for `done_days` days, unless they were closed as not planned.
+- An open issue labelled "status" ("<name>: where it stands") isn't under a stage: it's linked by the repository's
+  heading, as the place that says how things stand.
+Pull requests are left off: the issues say what they're for.
+
+Standard library only. Writes index.html, roadmap.css and roadmap.json (the same data, for other tools).
+"""
+
+import argparse
+import datetime
+import html
+import json
+import os
+import shutil
+import sys
+import urllib.error
+import urllib.request
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+STAGES = [
+    ("in-progress", "Being made"),
+    ("planned", "Planned"),
+    ("bugs", "Problems to fix"),
+    ("ideas", "Ideas"),
+    ("done", "Done lately"),
+]
+
+
+class RoadmapError(Exception):
+    pass
+
+
+class GitHubSource:
+    """Reads the organization's public repositories and their issues from GitHub's API."""
+
+    def __init__(self, org, token=None):
+        self.org, self.token = org, token
+
+    def _get(self, path):
+        items, url = [], "https://api.github.com" + path
+        while url:
+            headers = {"Accept": "application/vnd.github+json", "User-Agent": "togetherings-roadmap"}
+            if self.token:
+                headers["Authorization"] = "Bearer " + self.token
+            try:
+                with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=30) as r:
+                    items += json.load(r)
+                    url = _next_link(r.headers.get("Link", ""))
+            except urllib.error.HTTPError as e:
+                raise RoadmapError("%s answered %s" % (url, e.code))
+        return items
+
+    def repos(self):
+        return [r for r in self._get("/orgs/%s/repos?type=public&per_page=100" % self.org) if not r.get("archived")]
+
+    def issues(self, repo):
+        return self._get("/repos/%s/%s/issues?state=all&per_page=100" % (self.org, repo))
+
+
+class LocalSource:
+    """The same, from a file: {"repos": [{"name": ...}, ...], "issues": {"<repo>": [...]}}."""
+
+    def __init__(self, path):
+        with open(path, encoding="utf-8") as f:
+            self.data = json.load(f)
+
+    def repos(self):
+        return self.data["repos"]
+
+    def issues(self, repo):
+        return self.data["issues"].get(repo, [])
+
+
+def _next_link(header):
+    for part in header.split(","):
+        if 'rel="next"' in part:
+            return part[part.index("<") + 1:part.index(">")]
+    return None
+
+
+def _when(text):
+    return datetime.datetime.strptime(text, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=datetime.timezone.utc)
+
+
+def stage_of(issue, now, done_days):
+    """The stage an issue is shown under, or None to leave it off."""
+    labels = {l["name"] if isinstance(l, dict) else l for l in issue.get("labels", [])}
+    if issue.get("state") == "closed":
+        if issue.get("state_reason") == "not_planned" or labels & {"duplicate", "invalid", "wontfix"}:
+            return None
+        closed = issue.get("closed_at")
+        if closed and now - _when(closed) <= datetime.timedelta(days=done_days):
+            return "done"
+        return None
+    if "in progress" in labels:
+        return "in-progress"
+    if "planned" in labels:
+        return "planned"
+    if labels & {"duplicate", "invalid", "wontfix"}:
+        return None
+    if "bug" in labels:
+        return "bugs"
+    if "question" in labels:
+        return None
+    return "ideas"
+
+
+def collect(source, config, now):
+    """Every repository with something to show, in the page's order, each with its issues by stage."""
+    names, skip = config.get("names", {}), set(config.get("skip", []))
+    order = list(names)
+    repos = sorted((r for r in source.repos() if r["name"] not in skip),
+                   key=lambda r: (order.index(r["name"]) if r["name"] in order else len(order), r["name"].lower()))
+    sections = []
+    for repo in repos:
+        stages, status = {key: [] for key, _ in STAGES}, None
+        for issue in source.issues(repo["name"]):
+            if "pull_request" in issue:
+                continue
+            names_ = {l["name"] if isinstance(l, dict) else l for l in issue.get("labels", [])}
+            if "status" in names_:
+                if issue.get("state") == "open" and (status is None or issue["number"] < status["number"]):
+                    status = {"number": issue["number"], "title": issue["title"], "url": issue["html_url"]}
+                continue
+            stage = stage_of(issue, now, config.get("done_days", 60))
+            if stage is None:
+                continue
+            labels = [l["name"] if isinstance(l, dict) else l for l in issue.get("labels", [])]
+            stages[stage].append({
+                "number": issue["number"], "title": issue["title"], "url": issue["html_url"],
+                "from_claude": "from-claude" in labels, "translation": "translation" in labels,
+                "updated": issue.get("updated_at"), "closed": issue.get("closed_at"),
+            })
+        if not any(stages.values()) and status is None:
+            continue
+        for key, items in stages.items():
+            if key == "done":
+                items.sort(key=lambda i: i["closed"] or "", reverse=True)
+            else:
+                items.sort(key=lambda i: i["number"])
+        sections.append({"repo": repo["name"], "name": names.get(repo["name"], repo["name"]),
+                         "url": "https://github.com/%s/%s" % (config["org"], repo["name"]), "status": status,
+                         "stages": stages})
+    return sections
+
+
+def esc(text):
+    return html.escape(str(text), quote=True)
+
+
+def render(sections, config, now):
+    org = config["org"]
+    idea_url = "https://github.com/%s/plans/issues/new/choose" % org
+    jump = "".join('<li><a href="#%s">%s <span class="count">%d</span></a></li>'
+                   % (esc(s["repo"]), esc(s["name"]), sum(len(v) for k, v in s["stages"].items() if k != "done"))
+                   for s in sections)
+    body = []
+    for s in sections:
+        columns = []
+        for key, title in STAGES:
+            items = s["stages"][key]
+            if not items:
+                continue
+            lis = []
+            for i in items:
+                notes = []
+                if i["from_claude"]:
+                    notes.append('<span class="chip">Suggested by Claude</span>')
+                if i["translation"]:
+                    notes.append('<span class="chip">Translation</span>')
+                lis.append('<li><a href="%s">%s</a>%s</li>'
+                           % (esc(i["url"]), esc(i["title"]), (" " + " ".join(notes)) if notes else ""))
+            columns.append('<div class="stage stage-%s"><h3>%s</h3><ul>%s</ul></div>' % (key, title, "".join(lis)))
+        status = ('<p class="status"><a href="%s">Where it stands</a></p>' % esc(s["status"]["url"])) if s["status"] else ""
+        stages = '<div class="stages">%s</div>' % "".join(columns) if columns else ""
+        body.append('<section class="repo" id="%s"><h2>%s</h2>%s%s'
+                    '<p class="more"><a href="%s/issues">Every issue on GitHub</a></p></section>'
+                    % (esc(s["repo"]), esc(s["name"]), status, stages, esc(s["url"])))
+    board = (' or on the <a href="%s">project board</a>' % esc(config["board"])) if config.get("board") else ""
+    nothing = '<p class="nothing">Nothing is planned yet.</p>' if not sections else ""
+    return """<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>%(title)s, %(maker)s</title>
+<meta name="description" content="What's being made, what's planned, and ideas for %(maker)s' games and tools.">
+<link rel="canonical" href="%(url)s">
+<link rel="stylesheet" href="roadmap.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the plans</a>
+<header class="top"><div class="wrap">
+<p class="back"><a href="%(site)s">All the games</a></p>
+<h1>%(title)s</h1>
+<p class="intro">What's being made, what's planned, and ideas for every game and tool. It comes straight from the
+issues on GitHub, so it's always up to date. Have an idea, or found a problem? <a href="%(idea)s">Tell us</a>.</p>
+</div></header>
+<main id="main" class="wrap">
+%(nothing)s<nav aria-label="Games and tools"><ul class="jump">%(jump)s</ul></nav>
+%(body)s
+</main>
+<footer class="wrap"><p>Updated %(date)s. Every item is an issue on GitHub%(board)s. Made by %(maker)s.</p></footer>
+</body>
+</html>
+""" % {"title": esc(config["title"]), "maker": esc(config["maker"]), "url": esc(config["url"]),
+       "site": esc(config["site"]), "idea": esc(idea_url), "jump": jump, "body": "\n".join(body),
+       "date": "%d %s" % (now.day, now.strftime("%B %Y")), "board": board, "nothing": nothing}
+
+
+def build(out_dir, source, config, now=None):
+    now = now or datetime.datetime.now(datetime.timezone.utc)
+    sections = collect(source, config, now)
+    os.makedirs(out_dir, exist_ok=True)
+    with open(os.path.join(out_dir, "index.html"), "w", encoding="utf-8") as f:
+        f.write(render(sections, config, now))
+    with open(os.path.join(out_dir, "roadmap.json"), "w", encoding="utf-8") as f:
+        json.dump({"updated": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "sections": sections}, f, ensure_ascii=False, indent=1)
+    shutil.copy(os.path.join(ROOT, "site", "roadmap.css"), os.path.join(out_dir, "roadmap.css"))
+    return sections
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="Build the roadmap page from the organization's issues.")
+    parser.add_argument("-o", "--out", default="_site", help="where to write the page (default _site)")
+    parser.add_argument("--from", dest="source", help="read repositories and issues from this JSON file")
+    args = parser.parse_args(argv)
+    with open(os.path.join(ROOT, "roadmap.json"), encoding="utf-8") as f:
+        config = json.load(f)
+    source = LocalSource(args.source) if args.source else GitHubSource(config["org"], os.environ.get("GITHUB_TOKEN"))
+    try:
+        sections = build(args.out, source, config)
+    except RoadmapError as e:
+        sys.exit("Couldn't build the roadmap: %s" % e)
+    print("Wrote %s: %d repositories, %d items." % (args.out, len(sections),
+          sum(len(v) for s in sections for v in s["stages"].values())))
+
+
+if __name__ == "__main__":
+    main()

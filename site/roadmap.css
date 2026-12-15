@@ -1,0 +1,46 @@
+/* The roadmap's look: the same colours as the Faya Games website, light and dark. Text is 4.5:1 or more against
+   its background. */
+:root { --bg: #eef2f6; --card: #fff; --ink: #1f2a36; --muted: #4f5b67; --line: #c9d3dc; --link: #24527d;
+        --chip: #e3ebf3; --head: #1c3557; --on-head: #fff;
+        --in-progress: #8a5a00; --planned: #2f7d4a; --bugs: #b23b3b; --ideas: #6b4fa0; --done: #4f5b67; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #12171d; --card: #1d242c; --ink: #e9edf1; --muted: #b4bfca; --line: #3a4652; --link: #9cc9e6;
+          --chip: #2a3440; --head: #1c3557; --on-head: #e9edf1;
+          --in-progress: #f0c36d; --planned: #7fd19b; --bugs: #f19a9a; --ideas: #c7b3f0; --done: #b4bfca; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 1.0625rem/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+a { color: var(--link); }
+.wrap { max-width: 68rem; margin: 0 auto; padding: 0 1rem; }
+.skip { position: absolute; left: -999px; }
+.skip:focus { left: 1rem; top: 1rem; background: var(--card); padding: .5rem 1rem; z-index: 2; }
+
+.top { background: var(--head); color: var(--on-head); padding: 1rem 0 2rem; }
+.top a { color: inherit; }
+.back { margin: 0; font-size: .95rem; }
+.top h1 { margin: 1rem 0 .5rem; font-size: 2.2rem; line-height: 1.15; }
+.intro { font-size: 1.15rem; max-width: 44rem; margin: .75rem 0 0; }
+
+.jump { list-style: none; display: flex; flex-wrap: wrap; gap: .4rem; padding: 0; margin: 1.5rem 0 .5rem; }
+.jump a { display: inline-block; padding: .3rem .8rem; border: 1px solid var(--line); border-radius: 999px;
+          background: var(--card); text-decoration: none; font-weight: 600; }
+.count { font-size: .85rem; font-weight: normal; color: var(--muted); margin-left: .2rem; }
+.nothing { padding: 1rem; background: var(--card); border-radius: 12px; margin-top: 1.5rem; }
+
+.repo { scroll-margin-top: 1rem; }
+.repo h2 { margin: 2rem 0 .75rem; font-size: 1.5rem; }
+.stages { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
+.stage { background: var(--card); border: 1px solid var(--line); border-top: 6px solid var(--c); border-radius: 12px;
+         padding: .8rem 1rem; }
+.stage h3 { margin: 0 0 .4rem; font-size: 1.05rem; color: var(--c); }
+.stage ul { margin: 0; padding-left: 1.1rem; }
+.stage li { margin: .3rem 0; }
+.stage-in-progress { --c: var(--in-progress); }
+.stage-planned { --c: var(--planned); }
+.stage-bugs { --c: var(--bugs); }
+.stage-ideas { --c: var(--ideas); }
+.stage-done { --c: var(--done); }
+.chip { font-size: .8rem; padding: .05rem .55rem; border-radius: 999px; background: var(--chip); white-space: nowrap; }
+.more { font-size: .95rem; margin: .6rem 0 0; }
+footer { color: var(--muted); font-size: .95rem; padding: 2rem 1rem; }
+.status { margin: 0 0 .75rem; font-weight: 600; }
