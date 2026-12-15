@@ -1,0 +1,84 @@
+"""The roadmap page: python -m unittest discover -s tests"""
+
+import datetime
+import json
+import os
+import sys
+import tempfile
+import unittest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+import build_roadmap  # noqa: E402
+
+NOW = datetime.datetime(2026, 12, 15, 12, 0, tzinfo=datetime.timezone.utc)
+
+
+class RoadmapTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        with open(os.path.join(ROOT, "roadmap.json"), encoding="utf-8") as f:
+            cls.config = json.load(f)
+        cls.out = tempfile.mkdtemp()
+        source = build_roadmap.LocalSource(os.path.join(ROOT, "tests", "fixtures", "issues.json"))
+        cls.sections = build_roadmap.build(cls.out, source, cls.config, now=NOW)
+        with open(os.path.join(cls.out, "index.html"), encoding="utf-8") as f:
+            cls.page = f.read()
+        cls.by_repo = {s["repo"]: s for s in cls.sections}
+
+    def titles(self, repo, stage):
+        return [i["title"] for i in self.by_repo[repo]["stages"][stage]]
+
+    def test_order_follows_names_then_the_rest(self):
+        self.assertEqual([s["repo"] for s in self.sections], ["plans", "lit", "singe", "zebra-game"])
+
+    def test_skipped_and_empty_repositories_are_left_off(self):
+        self.assertNotIn(".github", self.by_repo)
+        self.assertNotIn(".github", [s["repo"] for s in self.sections])
+
+    def test_status_issue_is_linked_not_listed(self):
+        self.assertEqual(self.by_repo["lit"]["status"]["number"], 3)
+        self.assertNotIn("LIT: where it stands", [i["title"] for v in self.by_repo["lit"]["stages"].values() for i in v])
+        self.assertIn('<p class="status"><a href="https://github.com/togetherings-org/lit/issues/3">Where it stands</a></p>', self.page)
+        # A repository with only a status issue (and a question) still has its section, with no stages.
+        self.assertEqual(sum(len(v) for v in self.by_repo["singe"]["stages"].values()), 0)
+
+    def test_stages_come_from_labels(self):
+        self.assertEqual(self.titles("lit", "in-progress"), ["Lessons 17 to 20"])
+        self.assertEqual(self.titles("lit", "planned"), ["French lessons"])
+        self.assertEqual(self.titles("lit", "bugs"), ["Typing stops after About"])
+        self.assertEqual(self.titles("plans", "ideas"), ["A game about running a shop", "Achievements across games <b>"])
+        self.assertEqual(self.titles("zebra-game", "ideas"), ["Stripes"])
+
+    def test_questions_and_pull_requests_are_left_off(self):
+        everything = [i["title"] for s in self.sections for v in s["stages"].values() for i in v]
+        self.assertNotIn("How do I add LIT to Moodle?", everything)
+        self.assertNotIn("A pull request", everything)
+
+    def test_done_lately_is_recent_and_completed_newest_first(self):
+        self.assertEqual(self.titles("lit", "done"), ["Lesson 15", "Lesson 16"])
+
+    def test_names_notes_and_escaping(self):
+        self.assertIn("<h2>New projects, and ideas for everything</h2>", self.page)
+        self.assertIn("Achievements across games &lt;b&gt;", self.page)
+        self.assertIn("Suggested by Claude", self.page)
+        self.assertIn('<span class="chip">Translation</span>', self.page)
+        self.assertIn("Updated 15 December 2026.", self.page)
+        self.assertIn('href="https://github.com/togetherings-org/plans/issues/new/choose"', self.page)
+
+    def test_counts_leave_out_done(self):
+        self.assertIn('<a href="#lit">LIT <span class="count">3</span></a>', self.page)
+
+    def test_files(self):
+        self.assertTrue(os.path.exists(os.path.join(self.out, "roadmap.css")))
+        with open(os.path.join(self.out, "roadmap.json"), encoding="utf-8") as f:
+            self.assertEqual(len(json.load(f)["sections"]), 4)
+
+    def test_next_link(self):
+        header = '<https://api.github.com/x?page=2>; rel="next", <https://api.github.com/x?page=5>; rel="last"'
+        self.assertEqual(build_roadmap._next_link(header), "https://api.github.com/x?page=2")
+        self.assertIsNone(build_roadmap._next_link(""))
+
+
+if __name__ == "__main__":
+    unittest.main()

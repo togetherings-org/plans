@@ -1,0 +1,90 @@
+# What every togetherings-org repository does when one of its issues changes (each repository's own
+# .github/workflows/plans.yml calls this one, so changes here reach them all):
+#   * a new (or reopened, or moved-in) issue is added to the project board;
+#   * the roadmap page is built again, so it shows the change.
+#
+# Uses the organization's "Togetherings plans" GitHub App (see README.md), whose keys don't expire:
+#   * variable PLANS_PROJECT_URL: the board's address, like https://github.com/orgs/togetherings-org/projects/1
+#   * variable PLANS_APP_CLIENT_ID: the app's Client ID
+#   * secret PLANS_APP_PRIVATE_KEY: the app's private key (the whole .pem file)
+# Each step makes a short-lived token (an hour at most) with only what that step needs.
+# Until the settings are there, the steps say what's missing and pass.
+name: Track issues
+
+on:
+  workflow_call:
+    secrets:
+      PLANS_APP_PRIVATE_KEY:
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  board:
+    name: Add to the board
+    if: contains(fromJSON('["opened", "reopened", "transferred"]'), github.event.action)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the settings
+        id: ready
+        env:
+          URL: ${{ vars.PLANS_PROJECT_URL }}
+          CLIENT_ID: ${{ vars.PLANS_APP_CLIENT_ID }}
+          KEY: ${{ secrets.PLANS_APP_PRIVATE_KEY }}
+        run: |
+          if [ -z "$URL" ] || [ -z "$CLIENT_ID" ] || [ -z "$KEY" ]; then
+            echo "::notice::Not added to the board: the organization needs the PLANS_PROJECT_URL and PLANS_APP_CLIENT_ID variables and the PLANS_APP_PRIVATE_KEY secret (see togetherings-org/plans README.md)."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Make a token for the board
+        id: token
+        if: steps.ready.outputs.ok == 'true'
+        uses: actions/create-github-app-token@v3.4.0
+        with:
+          client-id: ${{ vars.PLANS_APP_CLIENT_ID }}
+          private-key: ${{ secrets.PLANS_APP_PRIVATE_KEY }}
+          permission-organization-projects: write
+          permission-issues: read
+          permission-pull-requests: read
+      - if: steps.ready.outputs.ok == 'true'
+        uses: actions/add-to-project@v2.0.1
+        with:
+          project-url: ${{ vars.PLANS_PROJECT_URL }}
+          github-token: ${{ steps.token.outputs.token }}
+
+  roadmap:
+    name: Build the roadmap again
+    # The plans repository's own Pages workflow already runs on its issues.
+    if: github.repository != 'togetherings-org/plans'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the settings
+        id: ready
+        env:
+          CLIENT_ID: ${{ vars.PLANS_APP_CLIENT_ID }}
+          KEY: ${{ secrets.PLANS_APP_PRIVATE_KEY }}
+        run: |
+          if [ -z "$CLIENT_ID" ] || [ -z "$KEY" ]; then
+            echo "::notice::The roadmap page wasn't told: the organization needs the PLANS_APP_CLIENT_ID variable and the PLANS_APP_PRIVATE_KEY secret (see togetherings-org/plans README.md)."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Make a token for the plans repository
+        id: token
+        if: steps.ready.outputs.ok == 'true'
+        uses: actions/create-github-app-token@v3.4.0
+        with:
+          client-id: ${{ vars.PLANS_APP_CLIENT_ID }}
+          private-key: ${{ secrets.PLANS_APP_PRIVATE_KEY }}
+          owner: togetherings-org
+          repositories: plans
+          permission-contents: write
+      - name: Tell the plans repository
+        if: steps.ready.outputs.ok == 'true'
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+        run: gh api repos/togetherings-org/plans/dispatches -f event_type=plans-changed

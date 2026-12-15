@@ -1,0 +1,22 @@
+# Notes for working on this repository
+
+- This is where all planning for togetherings-org lives (README.md says what goes where). **Issues are the source**:
+  the project board and the roadmap page (faya.togetherings.org/plans/) are made from them.
+- **Keeping the issues up to date is part of every piece of work**, in any repository: when a pull request starts or
+  finishes something, move its issue on (`idea` -> `planned` -> `in progress`, then close it when it's merged), and
+  update that game's `status` issue ("<name>: where it stands") by editing its description, not by adding comments.
+  Mention the issue in the pull request ("Part of togetherings-org/lit#12") so GitHub links them.
+- **Labels** are the same in every repository (README.md). Ideas Claude suggests get `from-claude`; ideas from the
+  owner get `from-owner`. Kinds use GitHub's standard labels (`bug`, `enhancement`, `question`, ...), plus
+  `translation`. Never add other labels without the owner.
+- Sessions can't change the board's own fields (GitHub's GraphQL API is blocked): everything on the board comes from
+  the issues and their labels.
+- Everything here is public (owner's choice): write issues for anyone to read. Words people see: plain words,
+  sentence case, active voice, the Oxford comma in English lists, and nothing that says the games are only for
+  schools.
+- `tools/build_roadmap.py`: standard library only, no build step for `site/`. Run `python -m unittest discover -s
+  tests` after changing it.
+- `.github/workflows/track-issues.yml` is called by every repository's `plans.yml` at `@main`: a change to it
+  reaches them all at once, so keep its inputs and secrets the same. It uses the organization's GitHub App
+  (`PLANS_APP_CLIENT_ID`, `PLANS_APP_PRIVATE_KEY`), not personal tokens.
+- Changes reach `main` through pull requests whose **Checks passed** job is green; the owner merges.

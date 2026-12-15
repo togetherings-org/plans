@@ -1,0 +1,59 @@
+# Builds the roadmap page from the issues of every togetherings-org repository and publishes it at
+# https://faya.togetherings.org/plans/.
+#
+# It runs:
+#   * when something is merged into main here;
+#   * when an issue here is opened, edited, labelled, closed, and so on;
+#   * when an issue changes in another repository: its "Plans" workflow sends a "plans-changed" signal
+#     (needs the organization's "Togetherings plans" GitHub App: see README.md);
+#   * from the Actions tab: GitHub Pages > Run workflow.
+#
+# One-time setup: Settings > Pages > Source: GitHub Actions.
+name: GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  issues:
+  repository_dispatch:
+    types: [plans-changed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: read
+  pages: write
+  id-token: write
+
+# Many changes in a row (labelling several issues) need only the last build.
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build the roadmap
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Build the roadmap
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python tools/build_roadmap.py -o _site
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  deploy:
+    name: Publish
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
