@@ -14,6 +14,9 @@
   },
   {
    "name": "singe"
+  },
+  {
+   "name": "edugame-hub"
   }
  ],
  "issues": {
@@ -191,6 +194,47 @@
     "labels": [
      {
       "name": "status"
+     }
+    ]
+   }
+  ],
+  "edugame-hub": [
+   {
+    "number": 20,
+    "title": "Scoreboards for groups",
+    "html_url": "https://github.com/togetherings-org/edugame-hub/issues/20",
+    "state": "open",
+    "labels": [
+     {
+      "name": "planned"
+     }
+    ]
+   },
+   {
+    "number": 21,
+    "title": "Wiki BLAZE: a French Wikipedia",
+    "html_url": "https://github.com/togetherings-org/edugame-hub/issues/21",
+    "state": "open",
+    "labels": [
+     {
+      "name": "idea"
+     },
+     {
+      "name": "wiki-blaze"
+     }
+    ]
+   },
+   {
+    "number": 22,
+    "title": "Smoke Signals: where it stands",
+    "html_url": "https://github.com/togetherings-org/edugame-hub/issues/22",
+    "state": "open",
+    "labels": [
+     {
+      "name": "status"
+     },
+     {
+      "name": "smoke-signals"
      }
     ]
    }
