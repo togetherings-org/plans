@@ -14,6 +14,10 @@ Each open issue goes under one stage, decided by its labels (see README.md):
   both are in the same stage.
 Pull requests are left off: the issues say what they're for.
 
+Visits can be counted with GoatCounter (goatcounter.com), which uses no cookies: set GOATCOUNTER_CODE (the Pages
+workflow sets it from the organization's variable). The page then gets GoatCounter's script, and its footer links to
+the public visit numbers for the roadmap's own pages.
+
 Standard library only. Writes index.html, roadmap.css and roadmap.json (the same data, for other tools).
 """
 
@@ -22,6 +26,7 @@ import datetime
 import html
 import json
 import os
+import re
 import shutil
 import sys
 import urllib.error
@@ -40,6 +45,8 @@ STAGES = [
 
 
 AREA = "area:"
+
+GOATCOUNTER_RE = re.compile(r"^[a-z0-9][a-z0-9-]{1,49}$")
 
 
 class RoadmapError(Exception):
@@ -226,7 +233,32 @@ def _list(items):
                                    for i in items if i.get("parent") not in here)
 
 
-def render(sections, config, now):
+def goatcounter_code(given):
+    """The GoatCounter code to use, or None for no counting."""
+    code = (given or "").strip().lower()
+    if not code:
+        return None
+    if not GOATCOUNTER_RE.match(code):
+        raise RoadmapError("a GoatCounter code is the part before .goatcounter.com, like 'togetherings'")
+    return code
+
+
+def tracker(code):
+    return ('<!-- Visits are counted with GoatCounter (no cookies). -->\n'
+            '<script data-goatcounter="https://%s.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>\n'
+            % code)
+
+
+def visits_url(code, page_url):
+    """The public visit numbers, filtered to this page's own path (like /plans/)."""
+    path = urllib.parse.urlparse(page_url).path or "/"
+    url = "https://%s.goatcounter.com/" % code
+    if path != "/":
+        url += "?filter=" + urllib.parse.quote(path, safe="")
+    return url
+
+
+def render(sections, config, now, goatcounter=None):
     org = config["org"]
     idea_url = "https://github.com/%s/plans/issues/new/choose" % org
     jump = "".join('<li><a href="#%s">%s <span class="count">%d</span></a></li>'
@@ -263,7 +295,7 @@ def render(sections, config, now):
 <meta name="description" content="What's being made, what's planned, and ideas for %(maker)s' games and tools.">
 <link rel="canonical" href="%(url)s">
 <link rel="stylesheet" href="roadmap.css">
-</head>
+%(tracker)s</head>
 <body>
 <a class="skip" href="#main">Skip to the plans</a>
 <header class="top"><div class="wrap">
@@ -276,20 +308,23 @@ issues on GitHub, so it's always up to date. Have an idea, or found a problem? <
 %(nothing)s<nav aria-label="Games and tools"><ul class="jump">%(jump)s</ul></nav>
 %(body)s
 </main>
-<footer class="wrap"><p>Updated %(date)s. Every item is an issue on GitHub%(board)s. Made by %(maker)s.</p></footer>
+<footer class="wrap"><p>Updated %(date)s. Every item is an issue on GitHub%(board)s. Made by %(maker)s.%(visits)s</p></footer>
 </body>
 </html>
 """ % {"title": esc(config["title"]), "maker": esc(config["maker"]), "url": esc(config["url"]),
        "site": esc(config["site"]), "idea": esc(idea_url), "jump": jump, "body": "\n".join(body),
-       "date": "%d %s" % (now.day, now.strftime("%B %Y")), "board": board, "nothing": nothing}
+       "date": "%d %s" % (now.day, now.strftime("%B %Y")), "board": board, "nothing": nothing,
+       "tracker": tracker(goatcounter) if goatcounter else "",
+       "visits": (' <a href="%s">Visit numbers</a>' % esc(visits_url(goatcounter, config["url"]))) if goatcounter else ""}
 
 
-def build(out_dir, source, config, now=None):
+def build(out_dir, source, config, now=None, goatcounter=None):
     now = now or datetime.datetime.now(datetime.timezone.utc)
+    goatcounter = goatcounter_code(goatcounter)
     sections = collect(source, config, now)
     os.makedirs(out_dir, exist_ok=True)
     with open(os.path.join(out_dir, "index.html"), "w", encoding="utf-8") as f:
-        f.write(render(sections, config, now))
+        f.write(render(sections, config, now, goatcounter))
     with open(os.path.join(out_dir, "roadmap.json"), "w", encoding="utf-8") as f:
         json.dump({"updated": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "sections": sections}, f, ensure_ascii=False, indent=1)
     shutil.copy(os.path.join(ROOT, "site", "roadmap.css"), os.path.join(out_dir, "roadmap.css"))
@@ -300,12 +335,14 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description="Build the roadmap page from the organization's issues.")
     parser.add_argument("-o", "--out", default="_site", help="where to write the page (default _site)")
     parser.add_argument("--from", dest="source", help="read repositories and issues from this JSON file")
+    parser.add_argument("--goatcounter", default=os.environ.get("GOATCOUNTER_CODE") or None,
+                        help="count visits with this GoatCounter code (or set GOATCOUNTER_CODE)")
     args = parser.parse_args(argv)
     with open(os.path.join(ROOT, "roadmap.json"), encoding="utf-8") as f:
         config = json.load(f)
     source = LocalSource(args.source) if args.source else GitHubSource(config["org"], os.environ.get("GITHUB_TOKEN"))
     try:
-        sections = build(args.out, source, config)
+        sections = build(args.out, source, config, goatcounter=args.goatcounter)
     except RoadmapError as e:
         sys.exit("Couldn't build the roadmap: %s" % e)
     print("Wrote %s: %d repositories, %d items." % (args.out, len(sections),
