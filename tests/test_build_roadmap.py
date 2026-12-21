@@ -110,5 +110,39 @@ class RoadmapTest(unittest.TestCase):
         self.assertIsNone(build_roadmap._next_link(""))
 
 
+class VisitCountingTest(unittest.TestCase):
+    """GoatCounter's script and the footer's link to the visit numbers, only when a code is set."""
+
+    def build(self, goatcounter):
+        with open(os.path.join(ROOT, "roadmap.json"), encoding="utf-8") as f:
+            config = json.load(f)
+        out = tempfile.mkdtemp()
+        source = build_roadmap.LocalSource(os.path.join(ROOT, "tests", "fixtures", "issues.json"))
+        build_roadmap.build(out, source, config, now=NOW, goatcounter=goatcounter)
+        with open(os.path.join(out, "index.html"), encoding="utf-8") as f:
+            return f.read()
+
+    def test_no_code_no_counting(self):
+        page = self.build(None)
+        self.assertNotIn("goatcounter", page)
+        self.assertNotIn("Visit numbers", page)
+
+    def test_script_and_link_with_a_code(self):
+        page = self.build(" Togetherings ")
+        self.assertIn('<script data-goatcounter="https://togetherings.goatcounter.com/count" async '
+                      'src="//gc.zgo.at/count.js"></script>', page)
+        self.assertIn('<a href="https://togetherings.goatcounter.com/?filter=%2Fplans%2F">Visit numbers</a></p></footer>', page)
+
+    def test_a_bad_code_is_refused(self):
+        for bad in ("a", "evil.com/x", "-x", 'x"><script>'):
+            with self.assertRaises(build_roadmap.RoadmapError):
+                self.build(bad)
+
+    def test_visits_url(self):
+        self.assertEqual(build_roadmap.visits_url("abc", "https://faya.togetherings.org/plans/"),
+                         "https://abc.goatcounter.com/?filter=%2Fplans%2F")
+        self.assertEqual(build_roadmap.visits_url("abc", "https://faya.togetherings.org/"), "https://abc.goatcounter.com/")
+
+
 if __name__ == "__main__":
     unittest.main()

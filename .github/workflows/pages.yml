@@ -9,6 +9,7 @@
 #   * from the Actions tab: GitHub Pages > Run workflow.
 #
 # One-time setup: Settings > Pages > Source: GitHub Actions.
+# Visits are counted with GoatCounter when the organization's GOATCOUNTER_CODE variable is set.
 name: GitHub Pages
 
 on:
@@ -42,6 +43,7 @@ jobs:
       - name: Build the roadmap
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          GOATCOUNTER_CODE: ${{ vars.GOATCOUNTER_CODE }}
         run: python tools/build_roadmap.py -o _site
       - uses: actions/upload-pages-artifact@v5
         with:
