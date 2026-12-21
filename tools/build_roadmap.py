@@ -15,8 +15,9 @@ Each open issue goes under one stage, decided by its labels (see README.md):
 Pull requests are left off: the issues say what they're for.
 
 Visits can be counted with GoatCounter (goatcounter.com), which uses no cookies: set GOATCOUNTER_CODE (the Pages
-workflow sets it from the organization's variable). The page then gets GoatCounter's script, and its footer links to
-the public visit numbers for the roadmap's own pages.
+workflow sets it from the organization's variable). The page then gets GoatCounter's script, and its footer shows
+"Views for this page: 1,234 · stats by GoatCounter" from GoatCounter's public counter, linking to this page on the
+dashboard (hidden until the count loads).
 
 Standard library only. Writes index.html, roadmap.css and roadmap.json (the same data, for other tools).
 """
@@ -249,13 +250,42 @@ def tracker(code):
             % code)
 
 
-def visits_url(code, page_url):
-    """The public visit numbers, filtered to this page's own path (like /plans/)."""
-    path = urllib.parse.urlparse(page_url).path or "/"
-    url = "https://%s.goatcounter.com/" % code
-    if path != "/":
-        url += "?filter=" + urllib.parse.quote(path, safe="")
-    return url
+def views(code):
+    """The footer's line with this page's views, filled in and shown by its script once GoatCounter answers."""
+    return (' <span id="gc-views" style="display:none">Views for this page: <span class="gc-views-n"></span> &middot; '
+            '<a href="https://%s.goatcounter.com/">stats by GoatCounter</a></span>' % code)
+
+
+VIEWS_SCRIPT = """<script>
+  // Shows this page's views from GoatCounter's public counter, with a link to this page on the dashboard.
+  // Stays hidden if the counter can't be read (no script, an ad blocker, or a page with no views yet).
+  (function () {
+    var box = document.getElementById("gc-views"), tries = 0;
+    if (!box || !window.XMLHttpRequest) return;
+    function show() {
+      var gc = window.goatcounter, tag = document.querySelector("script[data-goatcounter]");
+      if (!gc || !gc.get_data || !tag) {
+        if (++tries < 50) setTimeout(show, 200);
+        return;
+      }
+      var base = tag.getAttribute("data-goatcounter").replace(/count$/, ""), path = gc.get_data().p;
+      var x = new XMLHttpRequest();
+      x.open("GET", base + "counter/" + encodeURIComponent(path) + ".json");
+      x.onload = function () {
+        var n;
+        try { n = String(JSON.parse(x.responseText).count).replace(/[^0-9]/g, ""); } catch (e) { return; }
+        if (x.status !== 200 || !n) return;
+        var lang = document.documentElement.lang || "en";
+        box.querySelector(".gc-views-n").textContent = Number(n).toLocaleString(lang);
+        box.querySelector("a").href = base + "?filter=" + encodeURIComponent("at:start at:end in:path " + path);
+        box.style.display = "";
+      };
+      x.send();
+    }
+    show();
+  })();
+</script>
+"""
 
 
 def render(sections, config, now, goatcounter=None):
@@ -308,14 +338,14 @@ issues on GitHub, so it's always up to date. Have an idea, or found a problem? <
 %(nothing)s<nav aria-label="Games and tools"><ul class="jump">%(jump)s</ul></nav>
 %(body)s
 </main>
-<footer class="wrap"><p>Updated %(date)s. Every item is an issue on GitHub%(board)s. Made by %(maker)s.%(visits)s</p></footer>
-</body>
+<footer class="wrap"><p>Updated %(date)s. Every item is an issue on GitHub%(board)s. Made by %(maker)s.%(views)s</p></footer>
+%(views_script)s</body>
 </html>
 """ % {"title": esc(config["title"]), "maker": esc(config["maker"]), "url": esc(config["url"]),
        "site": esc(config["site"]), "idea": esc(idea_url), "jump": jump, "body": "\n".join(body),
        "date": "%d %s" % (now.day, now.strftime("%B %Y")), "board": board, "nothing": nothing,
        "tracker": tracker(goatcounter) if goatcounter else "",
-       "visits": (' <a href="%s">Visit numbers</a>' % esc(visits_url(goatcounter, config["url"]))) if goatcounter else ""}
+       "views": views(goatcounter) if goatcounter else "", "views_script": VIEWS_SCRIPT if goatcounter else ""}
 
 
 def build(out_dir, source, config, now=None, goatcounter=None):

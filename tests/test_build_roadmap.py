@@ -124,24 +124,25 @@ class VisitCountingTest(unittest.TestCase):
 
     def test_no_code_no_counting(self):
         page = self.build(None)
-        self.assertNotIn("goatcounter", page)
-        self.assertNotIn("Visit numbers", page)
+        self.assertNotIn("goatcounter", page.lower())
+        self.assertNotIn("gc-views", page)
 
-    def test_script_and_link_with_a_code(self):
+    def test_script_and_views_line_with_a_code(self):
         page = self.build(" Togetherings ")
         self.assertIn('<script data-goatcounter="https://togetherings.goatcounter.com/count" async '
                       'src="//gc.zgo.at/count.js"></script>', page)
-        self.assertIn('<a href="https://togetherings.goatcounter.com/?filter=%2Fplans%2F">Visit numbers</a></p></footer>', page)
+        self.assertIn('Made by Togetherings. <span id="gc-views" style="display:none">Views for this page: '
+                      '<span class="gc-views-n"></span> &middot; <a href="https://togetherings.goatcounter.com/">'
+                      'stats by GoatCounter</a></span></p></footer>', page)
+        # The script that fills it in reads GoatCounter's public counter for this page.
+        self.assertIn('base + "counter/" + encodeURIComponent(path) + ".json"', page)
+        self.assertIn('"at:start at:end in:path " + path', page)
+        self.assertLess(page.index('id="gc-views"'), page.index('getElementById("gc-views")'))
 
     def test_a_bad_code_is_refused(self):
         for bad in ("a", "evil.com/x", "-x", 'x"><script>'):
             with self.assertRaises(build_roadmap.RoadmapError):
                 self.build(bad)
-
-    def test_visits_url(self):
-        self.assertEqual(build_roadmap.visits_url("abc", "https://faya.togetherings.org/plans/"),
-                         "https://abc.goatcounter.com/?filter=%2Fplans%2F")
-        self.assertEqual(build_roadmap.visits_url("abc", "https://faya.togetherings.org/"), "https://abc.goatcounter.com/")
 
 
 if __name__ == "__main__":
