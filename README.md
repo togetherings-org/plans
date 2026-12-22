@@ -35,6 +35,9 @@ On the roadmap page, an issue is under **Being made** (`in progress`), **Planned
 (`bug`), or **Ideas** (anything else that's open). Questions are left off, and so are issues closed as not planned.
 Closed issues stay under **Done lately** for 60 days.
 
+A game that works on a `develop` branch (Plenty Heaps) marks an issue `in progress` once its work is on `develop`,
+and closes it when that work reaches `main`, ready for the next release.
+
 ### Areas (this repository only)
 
 Each issue here has one area label, so ideas for many different things stay easy to find. The roadmap page groups

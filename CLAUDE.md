@@ -6,6 +6,10 @@
   finishes something, move its issue on (`idea` -> `planned` -> `in progress`, then close it when it's merged), and
   update that game's `status` issue ("<name>: where it stands") by editing its description, not by adding comments.
   Mention the issue in the pull request ("Part of togetherings-org/lit#12") so GitHub links them.
+- **Games that work on a `develop` branch** (Edugame Kit's docs/DEVELOP.md; Plenty Heaps first): an issue is
+  `in progress` once its work is on `develop`, and closed when the pull request from `develop` into `main` merges
+  (list the issues it finishes in that pull request: "Closes togetherings-org/plenty-heaps#12"). Mention the issue in
+  the commits on `develop` too ("Part of #12"). Games without `develop` keep the rule above.
 - **Labels** are the same in every repository (README.md). Ideas Claude suggests get `from-claude`; ideas from the
   owner get `from-owner`. Kinds use GitHub's standard labels (`bug`, `enhancement`, `question`, ...), plus
   `translation`. In edugame-hub only, `wiki-blaze` and `smoke-signals` say which of its games an issue is about (each
