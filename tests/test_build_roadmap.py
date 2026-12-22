@@ -38,7 +38,7 @@ class RoadmapTest(unittest.TestCase):
 
     def test_status_issue_is_linked_not_listed(self):
         self.assertEqual(self.by_repo["lit"]["status"]["number"], 3)
-        self.assertNotIn("LIT: where it stands", [i["title"] for v in self.by_repo["lit"]["stages"].values() for i in v])
+        self.assertNotIn("Lit Typing: where it stands", [i["title"] for v in self.by_repo["lit"]["stages"].values() for i in v])
         self.assertIn('<p class="status"><a href="https://github.com/togetherings-org/lit/issues/3">Where it stands</a></p>', self.page)
         # A repository with only a status issue (and a question) still has its section, with no stages.
         self.assertEqual(sum(len(v) for v in self.by_repo["singe"]["stages"].values()), 0)
@@ -74,7 +74,7 @@ class RoadmapTest(unittest.TestCase):
 
     def test_questions_and_pull_requests_are_left_off(self):
         everything = [i["title"] for s in self.sections for v in s["stages"].values() for i in v]
-        self.assertNotIn("How do I add LIT to Moodle?", everything)
+        self.assertNotIn("How do I add Lit Typing to Moodle?", everything)
         self.assertNotIn("A pull request", everything)
 
     def test_done_lately_is_recent_and_completed_newest_first(self):
@@ -89,7 +89,7 @@ class RoadmapTest(unittest.TestCase):
         self.assertIn('href="https://github.com/togetherings-org/plans/issues/new/choose"', self.page)
 
     def test_counts_leave_out_done(self):
-        self.assertIn('<a href="#lit">LIT <span class="count">3</span></a>', self.page)
+        self.assertIn('<a href="#lit">Lit Typing <span class="count">3</span></a>', self.page)
 
     def test_files(self):
         self.assertTrue(os.path.exists(os.path.join(self.out, "roadmap.css")))
@@ -98,10 +98,10 @@ class RoadmapTest(unittest.TestCase):
 
     def test_games_inside_a_repository_get_their_own_sections(self):
         self.assertEqual(self.titles("edugame-hub", "planned"), ["Scoreboards for groups"])
-        self.assertEqual(self.titles("wiki-blaze", "ideas"), ["Wiki BLAZE: a French Wikipedia"])
-        self.assertNotIn("Wiki BLAZE: a French Wikipedia", [i["title"] for v in self.by_repo["edugame-hub"]["stages"].values() for i in v])
+        self.assertEqual(self.titles("wiki-blaze", "ideas"), ["Wiki Blaze: a French Wikipedia"])
+        self.assertNotIn("Wiki Blaze: a French Wikipedia", [i["title"] for v in self.by_repo["edugame-hub"]["stages"].values() for i in v])
         self.assertEqual(self.by_repo["smoke-signals"]["status"]["number"], 22)
-        self.assertEqual(self.by_repo["wiki-blaze"]["name"], "Wiki BLAZE")
+        self.assertEqual(self.by_repo["wiki-blaze"]["name"], "Wiki Blaze")
         self.assertIn('href="https://github.com/togetherings-org/edugame-hub/issues?q=label%3Awiki-blaze"', self.page)
 
     def test_next_link(self):

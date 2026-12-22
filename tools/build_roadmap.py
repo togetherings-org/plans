@@ -144,7 +144,7 @@ def collect(source, config, now):
         part_labels = {p["label"] for p in mine}
         rest = [i for i in issues if not (_labels(i) & part_labels)]
         groups = [(repo["name"], names.get(repo["name"], repo["name"]), base + "/issues", rest)]
-        # Games that live inside another repository (Wiki BLAZE in edugame-hub) get their own sections, from a label.
+        # Games that live inside another repository (Wiki Blaze in edugame-hub) get their own sections, from a label.
         for part in mine:
             groups.append((part["label"], part["name"], base + "/issues?q=" + urllib.parse.quote("label:" + part["label"]),
                            [i for i in issues if part["label"] in _labels(i)]))
