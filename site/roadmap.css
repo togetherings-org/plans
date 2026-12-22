@@ -1,11 +1,12 @@
-/* The roadmap's look: the same colours as the Faya Games website, light and dark. Text is 4.5:1 or more against
-   its background. */
-:root { --bg: #eef2f6; --card: #fff; --ink: #1f2a36; --muted: #4f5b67; --line: #c9d3dc; --link: #24527d;
-        --chip: #e3ebf3; --head: #1c3557; --on-head: #fff;
+/* The roadmap's look, light and dark: teal, the colour for what's about everything Togetherings makes. The colours are
+   the website's (.teal in its site/hub.css, listed at https://faya.togetherings.org/brand/): change both together.
+   Text is 4.5:1 or more against its background. */
+:root { --bg: #eef2f6; --card: #fff; --ink: #1f2a36; --muted: #4f5b67; --line: #c9d3dc; --link: #0f5e64;
+        --chip: #dcebeb; --head: #0f5257; --on-head: #fff;
         --in-progress: #8a5a00; --planned: #2f7d4a; --bugs: #b23b3b; --ideas: #6b4fa0; --done: #4f5b67; }
 @media (prefers-color-scheme: dark) {
-  :root { --bg: #12171d; --card: #1d242c; --ink: #e9edf1; --muted: #b4bfca; --line: #3a4652; --link: #9cc9e6;
-          --chip: #2a3440; --head: #1c3557; --on-head: #e9edf1;
+  :root { --bg: #12171d; --card: #1d242c; --ink: #e9edf1; --muted: #b4bfca; --line: #3a4652; --link: #8fd3cf;
+          --chip: #263839; --head: #0f5257; --on-head: #e9edf1;
           --in-progress: #f0c36d; --planned: #7fd19b; --bugs: #f19a9a; --ideas: #c7b3f0; --done: #b4bfca; }
 }
 * { box-sizing: border-box; }
