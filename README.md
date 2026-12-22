@@ -12,7 +12,7 @@ Where Togetherings plans its games and tools: what's being made, what's planned,
 - **An issue about one game or tool** goes in that game's repository: a problem, an idea for it, a lesson to add.
 - **This repository** holds new projects that don't have a repository yet (a new game, say) and ideas that cover
   several games at once (achievements across games, a shared question format).
-- **Games inside Edugame Hub** (Wiki BLAZE and Smoke Signals) have their issues in the `edugame-hub` repository, with
+- **Games inside Edugame Hub** (Wiki Blaze and Smoke Signals) have their issues in the `edugame-hub` repository, with
   the label `wiki-blaze` or `smoke-signals`. The roadmap page gives each its own section (`parts` in `roadmap.json`),
   with its own "where it stands" issue.
 - **"Where it stands":** each game has one issue labelled `status`, kept up to date, that says where it is now:

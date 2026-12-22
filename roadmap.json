@@ -17,22 +17,22 @@
   },
   "parts": {
     "edugame-hub": [
-      {"label": "wiki-blaze", "name": "Wiki BLAZE"},
+      {"label": "wiki-blaze", "name": "Wiki Blaze"},
       {"label": "smoke-signals", "name": "Smoke Signals"}
     ]
   },
   "names": {
     "plans": "New projects, and ideas for everything",
-    "lit": "LIT",
+    "lit": "Lit Typing",
     "singe": "Singe Maps",
-    "wick": "WICK",
+    "wick": "Wick Clocks",
     "flame": "Flame Music",
     "sparkle": "Sparkle",
     "talking-pages": "Talking Pages",
     "digital-skills": "Faya Digital Skills",
     "bobo-na-mi": "Bobo na Mi",
     "plenty-heaps": "Plenty Heaps",
-    "beacon-hunt": "BeaconHunt",
+    "beacon-hunt": "Beacon Hunt",
     "edugame-kit": "Edugame Kit",
     "edugame-hub": "Edugame Hub",
     "edugame-template": "Edugame Template",
