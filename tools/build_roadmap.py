@@ -288,7 +288,33 @@ VIEWS_SCRIPT = """<script>
 """
 
 
-def render(sections, config, now, goatcounter=None):
+def shared_parts(config, read=None):
+    """The website's menu, footer, colours, and visit counter, from its shared.json, so this page has the same ones:
+    {"head": ..., "menu": ..., "footer": ...}. {} when they can't be read: the page is still made, with a plain link
+    back and its own counter. ``read`` is for tests: it's given the address, and returns the text."""
+    url = config["site"] + "shared.json"
+    try:
+        if read:
+            text = read(url)
+        else:
+            request = urllib.request.Request(url, headers={"User-Agent": "togetherings-roadmap"})
+            with urllib.request.urlopen(request, timeout=30) as r:
+                text = r.read().decode("utf-8")
+        parts = json.loads(text)["plans"]
+        return {k: parts[k] for k in ("head", "menu", "footer")}
+    except (OSError, ValueError, KeyError) as e:
+        print("Note: no menu and footer from %s (%s), so the page has a plain link back." % (url, e), file=sys.stderr)
+        return {}
+
+
+def render(sections, config, now, goatcounter=None, shared=None):
+    if shared:                 # the website's parts count the visits and show the views too
+        head, menu, footer, back = shared["head"], shared["menu"], shared["footer"], ""
+    else:
+        head, menu = tracker(goatcounter) if goatcounter else "", ""
+        footer = '<footer class="wrap"><p>Made by %s.%s</p></footer>\n%s' % (
+            esc(config["maker"]), views(goatcounter) if goatcounter else "", VIEWS_SCRIPT if goatcounter else "")
+        back = '<p class="back"><a href="%s">All the games</a></p>\n' % esc(config["site"])
     org = config["org"]
     idea_url = "https://github.com/%s/plans/issues/new/choose" % org
     jump = "".join('<li><a href="#%s">%s <span class="count">%d</span></a></li>'
@@ -317,20 +343,19 @@ def render(sections, config, now, goatcounter=None):
     board = (' or on the <a href="%s">project board</a>' % esc(config["board"])) if config.get("board") else ""
     nothing = '<p class="nothing">Nothing is planned yet.</p>' if not sections else ""
     return """<!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="teal">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>%(title)s, %(maker)s</title>
 <meta name="description" content="What's being made, what's planned, and ideas for %(maker)s' games and tools.">
 <link rel="canonical" href="%(url)s">
-<link rel="stylesheet" href="roadmap.css">
-%(tracker)s</head>
+%(head)s<link rel="stylesheet" href="roadmap.css">
+</head>
 <body>
 <a class="skip" href="#main">Skip to the plans</a>
-<header class="top"><div class="wrap">
-<p class="back"><a href="%(site)s">All the games</a></p>
-<h1>%(title)s</h1>
+%(menu)s<header class="top"><div class="wrap">
+%(back)s<h1>%(title)s</h1>
 <p class="intro">What's being made, what's planned, and ideas for every game and tool. It comes straight from the
 issues on GitHub, so it's always up to date. Have an idea, or found a problem? <a href="%(idea)s">Tell us</a>.</p>
 </div></header>
@@ -338,23 +363,21 @@ issues on GitHub, so it's always up to date. Have an idea, or found a problem? <
 %(nothing)s<nav aria-label="Games and tools"><ul class="jump">%(jump)s</ul></nav>
 %(body)s
 </main>
-<footer class="wrap"><p>Updated %(date)s. Every item is an issue on GitHub%(board)s. Made by %(maker)s.%(views)s</p></footer>
-%(views_script)s</body>
+<p class="wrap updated">Updated %(date)s. Every item is an issue on GitHub%(board)s.</p>
+%(footer)s</body>
 </html>
 """ % {"title": esc(config["title"]), "maker": esc(config["maker"]), "url": esc(config["url"]),
-       "site": esc(config["site"]), "idea": esc(idea_url), "jump": jump, "body": "\n".join(body),
-       "date": "%d %s" % (now.day, now.strftime("%B %Y")), "board": board, "nothing": nothing,
-       "tracker": tracker(goatcounter) if goatcounter else "",
-       "views": views(goatcounter) if goatcounter else "", "views_script": VIEWS_SCRIPT if goatcounter else ""}
+       "head": head, "menu": menu, "footer": footer, "back": back, "idea": esc(idea_url), "jump": jump, "body": "\n".join(body),
+       "date": "%d %s" % (now.day, now.strftime("%B %Y")), "board": board, "nothing": nothing}
 
 
-def build(out_dir, source, config, now=None, goatcounter=None):
+def build(out_dir, source, config, now=None, goatcounter=None, shared=None):
     now = now or datetime.datetime.now(datetime.timezone.utc)
     goatcounter = goatcounter_code(goatcounter)
     sections = collect(source, config, now)
     os.makedirs(out_dir, exist_ok=True)
     with open(os.path.join(out_dir, "index.html"), "w", encoding="utf-8") as f:
-        f.write(render(sections, config, now, goatcounter))
+        f.write(render(sections, config, now, goatcounter, shared))
     with open(os.path.join(out_dir, "roadmap.json"), "w", encoding="utf-8") as f:
         json.dump({"updated": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "sections": sections}, f, ensure_ascii=False, indent=1)
     shutil.copy(os.path.join(ROOT, "site", "roadmap.css"), os.path.join(out_dir, "roadmap.css"))
@@ -372,7 +395,7 @@ def main(argv=None):
         config = json.load(f)
     source = LocalSource(args.source) if args.source else GitHubSource(config["org"], os.environ.get("GITHUB_TOKEN"))
     try:
-        sections = build(args.out, source, config, goatcounter=args.goatcounter)
+        sections = build(args.out, source, config, goatcounter=args.goatcounter, shared=shared_parts(config))
     except RoadmapError as e:
         sys.exit("Couldn't build the roadmap: %s" % e)
     print("Wrote %s: %d repositories, %d items." % (args.out, len(sections),

@@ -1,6 +1,8 @@
 """The roadmap page: python -m unittest discover -s tests"""
 
 import datetime
+import contextlib
+import io
 import json
 import os
 import sys
@@ -131,7 +133,7 @@ class VisitCountingTest(unittest.TestCase):
         page = self.build(" Togetherings ")
         self.assertIn('<script data-goatcounter="https://togetherings.goatcounter.com/count" async '
                       'src="//gc.zgo.at/count.js"></script>', page)
-        self.assertIn('Made by Togetherings. <span id="gc-views" style="display:none">Views for this page: '
+        self.assertIn('<footer class="wrap"><p>Made by Togetherings. <span id="gc-views" style="display:none">Views for this page: '
                       '<span class="gc-views-n"></span> &middot; <a href="https://togetherings.goatcounter.com/">'
                       'stats by GoatCounter</a></span></p></footer>', page)
         # The script that fills it in reads GoatCounter's public counter for this page.
@@ -143,6 +145,35 @@ class VisitCountingTest(unittest.TestCase):
         for bad in ("a", "evil.com/x", "-x", 'x"><script>'):
             with self.assertRaises(build_roadmap.RoadmapError):
                 self.build(bad)
+
+
+class SharedPartsTest(unittest.TestCase):
+    """The website's menu and footer, from its shared.json."""
+    PARTS = {"head": '<link rel="stylesheet" href="/site.css">\n', "menu": '<nav class="menu">Menu</nav>\n',
+             "footer": '<footer class="foot">Foot</footer>\n'}
+
+    def test_the_page_uses_them(self):
+        with open(os.path.join(ROOT, "roadmap.json"), encoding="utf-8") as f:
+            config = json.load(f)
+        asked = []
+        shared = build_roadmap.shared_parts(config, lambda url: asked.append(url) or json.dumps({"plans": self.PARTS}))
+        self.assertEqual(asked, ["https://faya.togetherings.org/shared.json"])
+        page = build_roadmap.render([], config, NOW, "togetherings", shared)
+        for part in self.PARTS.values():
+            self.assertEqual(page.count(part), 1)
+        self.assertLess(page.index("/site.css"), page.index("roadmap.css"))
+        self.assertNotIn("All the games", page)
+        self.assertNotIn("goatcounter", page)             # the website's parts count the visits: never twice
+        self.assertIn('<html lang="en" class="teal">', page)
+
+    def test_the_page_is_made_without_them(self):
+        config = {"site": "https://example.org/"}
+
+        def down(url):
+            raise OSError("down")
+        for read in (down, lambda url: "not json", lambda url: '{"plans": {"menu": "x"}}'):
+            with contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(build_roadmap.shared_parts(config, read), {})
 
 
 if __name__ == "__main__":

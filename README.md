@@ -64,6 +64,10 @@ a subject from "Subjects not covered yet" that's taken further becomes a sub-iss
 - **`tools/build_roadmap.py`** reads every public repository's issues and writes the page (standard library only;
   settings in `roadmap.json`). Tests: `python -m unittest discover -s tests`. To see it with sample issues:
   `python tools/build_roadmap.py -o _site --from tests/fixtures/issues.json`.
+- **The page's menu, footer, and visit counter** are the website's: the build puts in what's in
+  <https://faya.togetherings.org/shared.json>. Change them in
+  [togetherings-org.github.io](https://github.com/togetherings-org/togetherings-org.github.io), and this page has the
+  change the next time it's built. If the website can't be read, the page has a plain link back instead.
 - **`.github/workflows/pages.yml`** builds and publishes the page when something is merged here, when an issue here
   changes, and when another repository says one of its issues changed.
 - **`.github/workflows/track-issues.yml`** is what every repository does when one of its issues changes: it adds new
