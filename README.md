@@ -2,7 +2,7 @@
 
 Where Togetherings plans its games and tools: what's in progress, what's planned, ideas, and how each one stands.
 
-- **The roadmap page:** <https://faya.togetherings.org/plans/>, built from the issues of every repository.
+- **The roadmap page:** <https://faya.games/plans/>, built from the issues of every repository.
 - **Have an idea, or found a problem?** [Open an issue here](https://github.com/togetherings-org/plans/issues/new/choose),
   or in the game's own repository if you know which one it's about.
 
@@ -91,13 +91,13 @@ a subject from "Subjects not covered yet" that's taken further becomes a sub-iss
   settings in `roadmap.json`). Tests: `python -m unittest discover -s tests`. To see it with sample issues:
   `python tools/build_roadmap.py -o _site --from tests/fixtures/issues.json`.
 - **Lessons, games, or tools:** the page puts each project in the same group as the website, with the same name, icon,
-  and order, from <https://faya.togetherings.org/catalogue.json>. So a change to the website's `catalogue.json`, or to a
+  and order, from <https://faya.games/catalogue.json>. So a change to the website's `catalogue.json`, or to a
   game's own manifest, changes this page too, the next time it's built. `extra` in `roadmap.json` has the website itself,
   which isn't in the catalogue. If the catalogue can't be read, every project is under one heading.
 - **Searching the page** looks in titles, tags, project names, and issue numbers (`#48`, or `lit 48`), and in the
   descriptions: the words in each are in `search.json`, which loads when someone starts to search.
 - **The page's menu, footer, and visit counter** are the website's: the build puts in what's in
-  <https://faya.togetherings.org/shared.json>. Change them in
+  <https://faya.games/shared.json>. Change them in
   [togetherings-org.github.io](https://github.com/togetherings-org/togetherings-org.github.io), and this page has the
   change the next time it's built. If the website can't be read, the page has a plain link back instead.
 - **`.github/workflows/pages.yml`** builds and publishes the page when something is merged here, when an issue here

@@ -1,4 +1,4 @@
-"""Build the roadmap page (faya.togetherings.org/plans/) from the issues of every togetherings-org repository.
+"""Build the roadmap page (faya.games/plans/) from the issues of every togetherings-org repository.
 
     python tools/build_roadmap.py -o _site                       read the issues on GitHub (GITHUB_TOKEN if set)
     python tools/build_roadmap.py -o _site --from FILE.json      read them from a file, for tests

@@ -1,5 +1,5 @@
 # Builds the roadmap page from the issues of every togetherings-org repository and publishes it at
-# https://faya.togetherings.org/plans/.
+# https://faya.games/plans/.
 #
 # It runs:
 #   * when something is merged into main here;

@@ -1,7 +1,7 @@
 # Notes for working on this repository
 
 - This is where all planning for togetherings-org lives (README.md says what goes where). **Issues are the source**:
-  the roadmap page (faya.togetherings.org/plans/) is made from them, and there's no project board.
+  the roadmap page (faya.games/plans/) is made from them, and there's no project board.
 - **Keeping the issues up to date is part of every piece of work**, in any repository: when a pull request starts or
   finishes something, move its issue on (`idea` -> `planned` -> `in progress`, then close it when it's merged), and
   update that game's `status` issue ("<name>: current progress") by editing its description, not by adding comments.

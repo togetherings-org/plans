@@ -18,8 +18,8 @@ NOW = datetime.datetime(2026, 12, 15, 12, 0, tzinfo=datetime.timezone.utc)
 
 # What the website's catalogue.json says, enough for these tests. Its order is the page's: Singe Maps before Lit Typing here.
 CATALOGUE = {"items": [
-    {"id": "singe", "category": "game", "title": {"en": "Singe Maps"}, "icon": "https://faya.togetherings.org/icons/singe.svg"},
-    {"id": "lit", "category": "lesson", "title": {"en": "Lit Typing"}, "icon": "https://faya.togetherings.org/icons/lit.svg"},
+    {"id": "singe", "category": "game", "title": {"en": "Singe Maps"}, "icon": "https://faya.games/icons/singe.svg"},
+    {"id": "lit", "category": "lesson", "title": {"en": "Lit Typing"}, "icon": "https://faya.games/icons/lit.svg"},
     {"id": "wiki-blaze", "category": "game", "title": {"en": "Wiki Blaze!"}},
     {"id": "smoke-signals", "category": "game", "title": {"en": "Smoke Signals"}},
     {"id": "edugame-hub", "category": "make", "title": {"en": "Edugame Hub"}}]}
@@ -86,7 +86,7 @@ class RoadmapTest(unittest.TestCase):
         self.assertEqual([(g["name"], [r["id"] for r in rows]) for g, rows in groups[:3]],
                          [("Lessons", ["lit"]), ("Games", ["singe", "wiki-blaze", "smoke-signals"]),
                           ("Tools and more", ["edugame-hub", "zebra-game"])])      # what it doesn't have comes last, here
-        self.assertIn('<img src="https://faya.togetherings.org/icons/lit.svg" alt=""', self.row("lit"))
+        self.assertIn('<img src="https://faya.games/icons/lit.svg" alt=""', self.row("lit"))
         self.assertIn('<span class="name">Wiki Blaze!</span>', self.row("wiki-blaze"))
         self.assertIn('<span class="letter" aria-hidden="true">W</span>', self.row("wiki-blaze"))
         for button in ("All", "Lessons", "Games", "Tools", "New"):
@@ -264,7 +264,7 @@ class SharedPartsTest(unittest.TestCase):
             config = json.load(f)
         asked = []
         shared = build_roadmap.shared_parts(config, lambda url: asked.append(url) or json.dumps({"plans": self.PARTS}))
-        self.assertEqual(asked, ["https://faya.togetherings.org/shared.json"])
+        self.assertEqual(asked, ["https://faya.games/shared.json"])
         page = build_roadmap.render([], config, NOW, "togetherings", shared)
         for part in self.PARTS.values():
             self.assertEqual(page.count(part), 1)
