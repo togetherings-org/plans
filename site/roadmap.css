@@ -94,6 +94,12 @@ a { color: var(--link); }
 .stage li { margin: 0 0 .35rem; break-inside: avoid; }
 .stage li.sub { margin-left: 1.1rem; }
 .links { display: flex; flex-wrap: wrap; gap: .2rem 1.2rem; margin: .8rem 0 0; font-size: .95rem; }
+.stands { margin: .8rem 0 .2rem; padding: .7rem 1rem; border-radius: 10px; background: var(--chip); }
+.stands h3 { margin: 0 0 .25rem; font-size: 1rem; }
+.stands p { margin: .15rem 0; }
+.stands .rest { margin-top: .35rem; font-size: .95rem; }
+.why { margin-left: .35rem; padding: .02rem .5rem; border: 1px dashed var(--muted); border-radius: 999px; color: var(--ink);
+       font-size: .8rem; font-weight: 400; white-space: nowrap; }
 .tag { padding: .02rem .5rem; border-radius: 999px; background: var(--chip); color: var(--ink); font-size: .8rem; white-space: nowrap; }
 .tag-bug { background: none; box-shadow: inset 0 0 0 1.5px var(--bug); color: var(--bug); font-weight: 600; }
 .tag-help-wanted { background: var(--accent); color: var(--on-accent); font-weight: 600; }
