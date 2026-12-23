@@ -1,6 +1,6 @@
 # Plans and ideas
 
-Where Togetherings plans its games and tools: what's being made, what's planned, ideas, and how each one stands.
+Where Togetherings plans its games and tools: what's in progress, what's planned, ideas, and how each one stands.
 
 - **The roadmap page:** <https://faya.togetherings.org/plans/>, built from the issues of every repository.
 - **The project board:** every issue from every repository, in one place (the link is on the roadmap page).
@@ -13,11 +13,11 @@ Where Togetherings plans its games and tools: what's being made, what's planned,
 - **This repository** holds new projects that don't have a repository yet (a new game, say) and ideas that cover
   several games at once (achievements across games, a shared question format).
 - **Games inside Edugame Hub** (Wiki Blaze and Smoke Signals) have their issues in the `edugame-hub` repository, with
-  the label `wiki-blaze` or `smoke-signals`. The roadmap page gives each its own section (`parts` in `roadmap.json`),
+  the label `wiki-blaze` or `smoke-signals`. The roadmap page gives each its own row (`parts` in `roadmap.json`),
   with its own "where it stands" issue.
 - **"Where it stands":** each game has one issue labelled `status`, kept up to date, that says where it is now:
   what's done, what's open, what's next. It's edited in place rather than added to, so it always reads as now. The
-  roadmap page links it by the game's name.
+  roadmap page links it in the game's row.
 
 ## Labels
 
@@ -25,23 +25,27 @@ Every repository has the same labels, and this repository also has area labels (
 
 | Kind | Labels |
 |---|---|
-| What it is (GitHub's own) | `bug`, `enhancement`, `documentation`, `question`, and our `translation` |
+| What it is (GitHub's own) | `bug`, `enhancement`, `documentation`, `question`, `help wanted` (it needs other people, like a review by Krio speakers), and our `accessibility` and `translation` |
 | Where it is | `idea` (not decided yet), `planned` (decided), `in progress` (being worked on). Closing the issue means it's done. |
 | Who raised it | `from-owner`, `from-claude` |
 | Where it stands | `status` (one per game: see above) |
 | Which game, inside Edugame Hub | `wiki-blaze`, `smoke-signals` (in `edugame-hub` only) |
 
-On the roadmap page, an issue is under **Being made** (`in progress`), **Planned** (`planned`), **Problems to fix**
-(`bug`), or **Ideas** (anything else that's open). Questions are left off, and so are issues closed as not planned.
-Closed issues stay under **Done lately** for 60 days.
+On the roadmap page, each issue is listed once, under its stage: **In progress** (`in progress`), **Planned** (`planned`),
+or **Ideas** (anything else that's open). Closed issues stay under **Finished** for 60 days. Questions are left off, and
+so are issues closed as not planned.
+
+Labels that say what kind of issue it is show as tags beside it, and people can tick them to see only those: `bug`,
+`accessibility`, `translation`, `documentation`, and `help wanted` (`kinds` in `roadmap.json`). So a bug nobody has
+planned yet is under Ideas, with a "Bug" tag.
 
 A game that works on a `develop` branch (Plenty Heaps) marks an issue `in progress` once its work is on `develop`,
 and closes it when that work reaches `main`, ready for the next release.
 
 ### Areas (this repository only)
 
-Each issue here has one area label, so ideas for many different things stay easy to find. The roadmap page groups
-each stage by area, under the headings in `roadmap.json` (`areas`), and the board can filter by them
+Each issue here has one area label, so ideas for many different things stay easy to find. On the roadmap page,
+each area is a row under **New things**, with the names in `roadmap.json` (`areas`), and the board can filter by them
 (`label:"area: server"`). Issues in a game's own repository don't need one: the repository says what they're about.
 
 | Label | What goes there |
@@ -56,7 +60,7 @@ each stage by area, under the headings in `roadmap.json` (`areas`), and the boar
 
 When an idea is part of a bigger one, it's added to that issue as a sub-issue (on GitHub, **Create sub-issue** or
 **Add existing issue** at the bottom of the parent). The parent shows how many are done, and the roadmap page lists
-a sub-issue under its parent. For example, the command line and HTML lessons are part of the coding lessons, and
+a sub-issue straight after its parent. For example, the command line and HTML lessons are part of the coding lessons, and
 a subject from "Subjects not covered yet" that's taken further becomes a sub-issue of it.
 
 ## How it works
@@ -64,6 +68,10 @@ a subject from "Subjects not covered yet" that's taken further becomes a sub-iss
 - **`tools/build_roadmap.py`** reads every public repository's issues and writes the page (standard library only;
   settings in `roadmap.json`). Tests: `python -m unittest discover -s tests`. To see it with sample issues:
   `python tools/build_roadmap.py -o _site --from tests/fixtures/issues.json`.
+- **Lessons, games, or tools:** the page puts each project in the same group as the website, with the same name, icon,
+  and order, from <https://faya.togetherings.org/catalogue.json>. So a change to the website's `catalogue.json`, or to a
+  game's own manifest, changes this page too, the next time it's built. `extra` in `roadmap.json` has the website itself,
+  which isn't in the catalogue. If the catalogue can't be read, every project is under one heading.
 - **The page's menu, footer, and visit counter** are the website's: the build puts in what's in
   <https://faya.togetherings.org/shared.json>. Change them in
   [togetherings-org.github.io](https://github.com/togetherings-org/togetherings-org.github.io), and this page has the

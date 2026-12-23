@@ -16,6 +16,15 @@ import build_roadmap  # noqa: E402
 NOW = datetime.datetime(2026, 12, 15, 12, 0, tzinfo=datetime.timezone.utc)
 
 
+# What the website's catalogue.json says, enough for these tests. Its order is the page's: Singe Maps before Lit Typing here.
+CATALOGUE = {"items": [
+    {"id": "singe", "category": "game", "title": {"en": "Singe Maps"}, "icon": "https://faya.togetherings.org/icons/singe.svg"},
+    {"id": "lit", "category": "lesson", "title": {"en": "Lit Typing"}, "icon": "https://faya.togetherings.org/icons/lit.svg"},
+    {"id": "wiki-blaze", "category": "game", "title": {"en": "Wiki Blaze!"}},
+    {"id": "smoke-signals", "category": "game", "title": {"en": "Smoke Signals"}},
+    {"id": "edugame-hub", "category": "make", "title": {"en": "Edugame Hub"}}]}
+
+
 class RoadmapTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -23,10 +32,15 @@ class RoadmapTest(unittest.TestCase):
             cls.config = json.load(f)
         cls.out = tempfile.mkdtemp()
         source = build_roadmap.LocalSource(os.path.join(ROOT, "tests", "fixtures", "issues.json"))
-        cls.sections = build_roadmap.build(cls.out, source, cls.config, now=NOW)
+        cls.catalogue = build_roadmap.read_catalogue(cls.config, lambda url: json.dumps(CATALOGUE))
+        cls.sections = build_roadmap.build(cls.out, source, cls.config, now=NOW, catalogue=cls.catalogue)
         with open(os.path.join(cls.out, "index.html"), encoding="utf-8") as f:
             cls.page = f.read()
         cls.by_repo = {s["repo"]: s for s in cls.sections}
+
+    def row(self, row_id):
+        """One row of the page."""
+        return self.page.split('<details class="row" id="%s">' % row_id)[1].split("</details>")[0]
 
     def titles(self, repo, stage):
         return [i["title"] for i in self.by_repo[repo]["stages"][stage]]
@@ -41,38 +55,76 @@ class RoadmapTest(unittest.TestCase):
     def test_status_issue_is_linked_not_listed(self):
         self.assertEqual(self.by_repo["lit"]["status"]["number"], 3)
         self.assertNotIn("Lit Typing: where it stands", [i["title"] for v in self.by_repo["lit"]["stages"].values() for i in v])
-        self.assertIn('<p class="status"><a href="https://github.com/togetherings-org/lit/issues/3">Where it stands</a></p>', self.page)
-        # A repository with only a status issue (and a question) still has its section, with no stages.
+        self.assertIn('<a href="https://github.com/togetherings-org/lit/issues/3">Where it stands</a>', self.row("lit"))
+        # A repository with only a status issue (and a question) still has its row, with no stages.
+        self.assertIn("Where it stands", self.row("singe"))
         self.assertEqual(sum(len(v) for v in self.by_repo["singe"]["stages"].values()), 0)
 
     def test_stages_come_from_labels(self):
         self.assertEqual(self.titles("lit", "in-progress"), ["Lessons 17 to 20"])
         self.assertEqual(self.titles("lit", "planned"), ["French lessons"])
-        self.assertEqual(self.titles("lit", "bugs"), ["Typing stops after About"])
+        # A bug that nobody has planned yet is an idea, with a tag that says it's a bug.
+        self.assertEqual(self.titles("lit", "ideas"), ["Typing stops after About"])
+        self.assertIn('Typing stops after About</a> <span class="tag tag-bug">Bug</span></li>', self.row("lit"))
         self.assertEqual(self.titles("plans", "ideas"), ["A game about running a shop", "Achievements across games <b>",
                                                          "Badges to take elsewhere", "Something without an area"])
         self.assertEqual(self.titles("zebra-game", "ideas"), ["Stripes"])
 
-    def test_areas_group_ideas_in_the_order_of_roadmap_json(self):
-        ideas = self.by_repo["plans"]["stages"]["ideas"]
-        self.assertEqual([i["area"] for i in ideas], ["games", "all games", "all games", None])
-        groups = build_roadmap.group_by_area(ideas, self.config["areas"])
-        self.assertEqual([(name, [i["number"] for i in g]) for name, g in groups],
-                         [("New games", [1]), ("For every game", [2, 4]), ("Other", [5])])
-        self.assertIn('<div class="stage stage-ideas grouped">', self.page)
-        self.assertIn("<h4>New games</h4>", self.page)
-        self.assertLess(self.page.index("<h4>For every game</h4>"), self.page.index("<h4>Other</h4>"))
-        # A repository whose issues have no area keeps one plain list.
-        self.assertEqual(build_roadmap.group_by_area(self.by_repo["zebra-game"]["stages"]["ideas"], {}),
-                         [(None, self.by_repo["zebra-game"]["stages"]["ideas"])])
-        self.assertNotIn("<h4>", self.page.split('id="zebra-game"')[1])
+    def test_new_things_have_a_row_for_each_area_in_the_order_of_roadmap_json(self):
+        new = self.page.split('data-group="new" id="plans">')[1]
+        rows = [part.split('"')[0] for part in new.split('<details class="row" id="')[1:]]
+        self.assertEqual(rows, [r for r in ("new-games", "new-lessons", "new-all-games", "new-server", "new-organization",
+                                            "new-other") if r in rows])
+        self.assertIn("new-games", rows)
+        self.assertEqual(rows[-1], "new-other")
+        self.assertIn("Something without an area", self.row("new-other"))
+        self.assertIn('<span class="name">New games</span>', self.row("new-games"))
+        self.assertIn("label%3A%22area%3A%20games%22", self.row("new-games"))
 
-    def test_sub_issues_are_listed_under_their_parent(self):
+    def test_groups_names_icons_and_order_come_from_the_catalogue(self):
+        groups = build_roadmap.make_rows(self.sections, self.config, self.catalogue)
+        self.assertEqual([(g["name"], [r["id"] for r in rows]) for g, rows in groups[:3]],
+                         [("Lessons", ["lit"]), ("Games", ["singe", "wiki-blaze", "smoke-signals"]),
+                          ("Tools and more", ["edugame-hub", "zebra-game"])])      # what it doesn't have comes last, here
+        self.assertIn('<img src="https://faya.togetherings.org/icons/lit.svg" alt=""', self.row("lit"))
+        self.assertIn('<span class="name">Wiki Blaze!</span>', self.row("wiki-blaze"))
+        self.assertIn('<span class="letter" aria-hidden="true">W</span>', self.row("wiki-blaze"))
+        for button in ("All", "Lessons", "Games", "Tools", "New"):
+            self.assertIn(">%s</button>" % button, self.page)
+
+    def test_without_the_catalogue_every_project_is_under_one_heading(self):
+        for read in (lambda url: "not json", lambda url: '{"items": [{}]}', lambda url: "[]"):
+            with contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(build_roadmap.read_catalogue(self.config, read), {})
+        page = build_roadmap.render(self.sections, self.config, NOW)
+        self.assertIn("<h2>Games and tools</h2>", page)
+        self.assertNotIn("<h2>Lessons</h2>", page)
+        self.assertIn('<span class="name">Lit Typing</span>', page)
+
+    def test_sub_issues_come_after_their_parent(self):
         self.assertEqual(self.by_repo["plans"]["stages"]["ideas"][2]["parent"], 2)
-        self.assertIn('Achievements across games &lt;b&gt;</a> <span class="chip">Suggested by Claude</span><ul class="subs">'
-                      '<li><a href="https://github.com/togetherings-org/plans/issues/4">Badges to take elsewhere</a></li></ul>',
-                      self.page)
+        row = self.row("new-all-games")
+        self.assertIn('Achievements across games &lt;b&gt;</a></li><li class="sub" data-kinds=""><a '
+                      'href="https://github.com/togetherings-org/plans/issues/4">Badges to take elsewhere</a></li>', row)
         self.assertEqual(self.page.count("Badges to take elsewhere"), 1)
+        # Children of a child, and an issue whose parent isn't in the list.
+        items = [{"number": 1, "parent": None}, {"number": 2, "parent": 9}, {"number": 3, "parent": 1}, {"number": 4, "parent": 3}]
+        self.assertEqual([(i["number"], sub) for i, sub in build_roadmap.in_order(items)],
+                         [(1, False), (3, True), (4, True), (2, False)])
+
+    def test_the_page_starts_with_what_is_in_progress_and_just_finished(self):
+        now = self.page.split('<div class="now">')[1].split("</div>")[0]
+        self.assertIn('Lessons 17 to 20</a> <span class="whose">Lit Typing</span>', now)
+        self.assertIn("Lesson 15", now)
+        self.assertNotIn("Lesson 16", now)                # one for each project at most: the newest
+
+    def test_choices_have_stages_then_kinds_and_no_empty_ones(self):
+        choices = self.page.split('id="choices"')[1].split('<input type="search"')[0]
+        self.assertLess(choices.index("<legend>Stage</legend>"), choices.index("<legend>Kind</legend>"))
+        self.assertIn('data-of="stage" value="in-progress"> <span class="what">In progress</span>', choices)
+        self.assertIn('data-of="kind" value="bug"> <span class="what">Bugs</span> <span class="many">1</span>', choices)
+        self.assertNotIn("Documentation", choices)
+        self.assertIn('<div class="find" hidden>', self.page)          # until roadmap.js runs
 
     def test_questions_and_pull_requests_are_left_off(self):
         everything = [i["title"] for s in self.sections for v in s["stages"].values() for i in v]
@@ -83,18 +135,22 @@ class RoadmapTest(unittest.TestCase):
         self.assertEqual(self.titles("lit", "done"), ["Lesson 15", "Lesson 16"])
 
     def test_names_notes_and_escaping(self):
-        self.assertIn("<h2>New projects, and ideas for everything</h2>", self.page)
+        self.assertIn("<h2>New things</h2>", self.page)
         self.assertIn("Achievements across games &lt;b&gt;", self.page)
-        self.assertIn("Suggested by Claude", self.page)
-        self.assertIn('<span class="chip">Translation</span>', self.page)
+        self.assertNotIn("Suggested by Claude", self.page)
+        self.assertIn('<span class="tag tag-translation">Translation</span>', self.page)
         self.assertIn("Updated 15 December 2026.", self.page)
         self.assertIn('href="https://github.com/togetherings-org/plans/issues/new/choose"', self.page)
 
-    def test_counts_leave_out_done(self):
-        self.assertIn('<a href="#lit">Lit Typing <span class="count">3</span></a>', self.page)
+    def test_each_row_says_how_many_there_are_at_each_stage(self):
+        counts = self.row("lit").split('<span class="counts">')[1].split("</summary>")[0]
+        for stage, words in (("in-progress", "<b>1</b> in progress"), ("planned", "<b>1</b> planned"),
+                             ("ideas", "<b>1</b> idea<"), ("done", "<b>2</b> finished")):
+            self.assertIn('data-stage="%s">%s' % (stage, words), counts)
 
     def test_files(self):
-        self.assertTrue(os.path.exists(os.path.join(self.out, "roadmap.css")))
+        for name in ("roadmap.css", "roadmap.js"):
+            self.assertTrue(os.path.exists(os.path.join(self.out, name)))
         with open(os.path.join(self.out, "roadmap.json"), encoding="utf-8") as f:
             self.assertEqual(len(json.load(f)["sections"]), 7)
 
