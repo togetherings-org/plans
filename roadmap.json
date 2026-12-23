@@ -5,7 +5,6 @@
   "maker": "Togetherings",
   "site": "https://faya.togetherings.org/",
   "url": "https://faya.togetherings.org/plans/",
-  "board": "https://github.com/orgs/togetherings-org/projects/1",
   "done_days": 60,
   "skip": [".github"],
   "groups": [

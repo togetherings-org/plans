@@ -121,8 +121,8 @@
         number.hidden = !here;
         number.querySelector("b").textContent = here;
       });
-      // "Where it stands" is about the whole project, so it goes when stages or kinds are chosen. A search finds it too.
-      var box = row.querySelector(".stands");
+      // "Current progress" is about the whole project, so it goes when stages or kinds are chosen. A search finds it too.
+      var box = row.querySelector(".progress");
       if (box) {
         var about = box.getAttribute("data-issue"), title = box.querySelector("h3");
         why(title);

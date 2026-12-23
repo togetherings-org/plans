@@ -11,7 +11,7 @@ Each open issue goes under one stage, decided by its labels (see README.md):
 - "in progress" -> In progress; "planned" -> Planned; anything else -> Ideas.
 - Issues labelled "question" (and nothing to say they're planned) are left off: they aren't plans.
 - Closed issues show under Finished for `done_days` days, unless they were closed as not planned.
-- An open issue labelled "status" ("<name>: where it stands") isn't under a stage: its version and what's next are in a
+- An open issue labelled "status" ("<name>: current progress") isn't under a stage: its version and what's next are in a
   box at the top of its project's row. README.md says what goes in these issues, and check_status() finds the ones that
   don't keep to it (--problems FILE writes the list, for the Pages workflow).
 - Labels that say what kind of issue it is (`kinds` in roadmap.json: bugs, accessibility ...) show as tags beside it.
@@ -55,7 +55,7 @@ STAGES = [
     ("done", "Finished", "finished"),
 ]
 NEW = "plans"                # the repository whose issues are new things, not about one project
-STATUS_PARTS = ("Version", "Next", "Done")     # what a "where it stands" issue has, and nothing else
+STATUS_PARTS = ("Version", "Next", "Done")     # what a "current progress" issue has, and nothing else
 STATUS_LONGEST = 2000                          # characters
 JUST_FINISHED = 4            # how many the page starts with, one for each project at most
 
@@ -188,7 +188,7 @@ def latest_release(releases):
 
 
 def status_parts(body):
-    """{"Version": its text, "Next": ..., "Done": ...}: the parts of a "where it stands" issue that are there."""
+    """{"Version": its text, "Next": ..., "Done": ...}: the parts of a "current progress" issue that are there."""
     found = re.split(r"^\*\*(%s)(?::\*\*|\*\*)" % "|".join(STATUS_PARTS), (body or "").replace("\r", ""), flags=re.M)
     return {name: re.split(r"^---", text, flags=re.M)[0].strip() for name, text in zip(found[1::2], found[2::2])}
 
@@ -202,7 +202,7 @@ def words_of(text):
 
 
 def _section(key, name, url, issues, now, config, repo):
-    """One section of the page: its issues by stage, and its "where it stands" issue. None when it has nothing."""
+    """One section of the page: its issues by stage, and its "current progress" issue. None when it has nothing."""
     stages, status, statuses = {k: [] for k, _, _ in STAGES}, None, 0
     for issue in issues:
         labels = _labels(issue)
@@ -236,7 +236,7 @@ def _section(key, name, url, issues, now, config, repo):
 
 
 def check_status(sections, config):
-    """What's wrong with the "where it stands" issues, as [(project, its issue's address or None, what to do)]."""
+    """What's wrong with the "current progress" issues, as [(project, its issue's address or None, what to do)]."""
     closed = {s["repo"]: s["closed"] for s in sections}
     out = []
     for s in sections:
@@ -244,7 +244,7 @@ def check_status(sections, config):
             continue
         status, found = s["status"], []
         if status is None:
-            out.append((s["name"], None, 'It has no "where it stands" issue: open one with the label `status`.'))
+            out.append((s["name"], None, 'It has no "current progress" issue: open one with the label `status`.'))
             continue
         if s["statuses"] > 1:
             found.append("It has %d open issues with the label `status`: keep one." % s["statuses"])
@@ -266,8 +266,8 @@ def check_status(sections, config):
 
 def problems_page(problems):
     """The text of the issue that lists them (the Pages workflow opens it, keeps it up to date, and closes it)."""
-    lines = ["Each project has one issue that says where it stands: its version, what's next, and what's done "
-             "([what goes there](https://github.com/togetherings-org/plans#where-it-stands)). These need tidying:", ""]
+    lines = ["Each project has one issue that says how it's going: its version, what's next, and what's done "
+             "([what goes there](https://github.com/togetherings-org/plans#current-progress)). These need tidying:", ""]
     for name, url, what in problems:
         lines.append("- **%s:** %s" % ("[%s](%s)" % (name, url) if url else name, what))
     return "\n".join(lines + ["", "This list is made each time the plans page is built. The issue closes by itself once "
@@ -391,12 +391,12 @@ def _row(row, group, config):
         icon = '<span class="letter" aria-hidden="true">%s</span>' % esc(re.sub(r"^(Faya|The) ", "", row["name"])[:1].upper())
     return ('<details class="row" id="%s"><summary>%s<span class="name">%s</span> <span class="counts">%s</span></summary>'
             '<div class="inside">%s%s<p class="links"><a href="%s">Every issue on GitHub</a></p></div></details>'
-            % (esc(row["id"]), icon, esc(row["name"]), " ".join(counts), _stands(row, config) if row["status"] else "",
+            % (esc(row["id"]), icon, esc(row["name"]), " ".join(counts), _progress(row, config) if row["status"] else "",
                "".join(lists), esc(row["url"])))
 
 
-def _stands(row, config):
-    """The box at the top of a row: its version and what's next, from its "where it stands" issue. When a newer version is
+def _progress(row, config):
+    """The box at the top of a row: its version and what's next, from its "current progress" issue. When a newer version is
     out than the issue says, the version comes from the release."""
     status, repo = row["status"], row["status"]["id"].split("#")[0]
     parts = status_parts(status["body"])
@@ -406,7 +406,7 @@ def _stands(row, config):
     lines = "".join("<p><b>%s:</b> %s</p>" % (name, inline(text, config["org"], repo))
                     for name, text in (("Version", version), ("Next", following)) if text)
     when = _when(status["updated"]) if status["updated"] else None
-    return ('<div class="stands" data-issue="%s"><h3>Where it stands</h3>%s<p class="rest"><a href="%s">What\'s done, and '
+    return ('<div class="progress" data-issue="%s"><h3>Current progress</h3>%s<p class="rest"><a href="%s">What\'s done, and '
             'the rest</a>%s</p></div>' % (esc(status["id"]), lines, esc(status["url"]),
                                          " &middot; updated %d %s" % (when.day, when.strftime("%B %Y")) if when else ""))
 
@@ -554,7 +554,6 @@ def render(sections, config, now, goatcounter=None, shared=None, catalogue=None)
     body = "\n".join('<section class="group" data-group="%s"%s><h2>%s</h2><div class="rows">%s</div></section>'
                      % (esc(g["id"]), ' id="plans"' if g["id"] == "new" else "", esc(g["name"]),
                         "".join(_row(r, g, config) for r in rows)) for g, rows in groups)
-    board = (' or on the <a href="%s">project board</a>' % esc(config["board"])) if config.get("board") else ""
     nothing = '<p class="nothing">Nothing is planned yet.</p>' if not sections else ""
     controls = _controls(groups, config) if groups else ""
     return """<!DOCTYPE html>
@@ -580,14 +579,14 @@ def render(sections, config, now, goatcounter=None, shared=None, catalogue=None)
 <p class="nothing" id="nothing" hidden>Nothing matches. Try fewer words or choices.</p>
 %(body)s
 </main>
-<p class="wrap updated">Updated %(date)s. Every item is an issue on GitHub%(board)s.</p>
+<p class="wrap updated">Updated %(date)s. Every item is an issue on GitHub.</p>
 %(footer)s<script src="roadmap.js"></script>
 </body>
 </html>
 """ % {"title": esc(config["title"]), "maker": esc(config["maker"]), "url": esc(config["url"]),
        "head": head, "menu": menu, "footer": footer, "back": back, "idea": esc(idea_url), "controls": controls,
        "started": _now(groups), "body": body,
-       "date": "%d %s" % (now.day, now.strftime("%B %Y")), "board": board, "nothing": nothing}
+       "date": "%d %s" % (now.day, now.strftime("%B %Y")), "nothing": nothing}
 
 
 def build(out_dir, source, config, now=None, goatcounter=None, shared=None, catalogue=None):
@@ -616,7 +615,7 @@ def main(argv=None):
     parser.add_argument("--from", dest="source", help="read repositories and issues from this JSON file")
     parser.add_argument("--goatcounter", default=os.environ.get("GOATCOUNTER_CODE") or None,
                         help="count visits with this GoatCounter code (or set GOATCOUNTER_CODE)")
-    parser.add_argument("--problems", metavar="FILE", help="write what's wrong with the \"where it stands\" issues here "
+    parser.add_argument("--problems", metavar="FILE", help="write what's wrong with the \"current progress\" issues here "
                                                            "(empty when nothing is)")
     args = parser.parse_args(argv)
     with open(os.path.join(ROOT, "roadmap.json"), encoding="utf-8") as f:
@@ -629,7 +628,7 @@ def main(argv=None):
         sys.exit("Couldn't build the roadmap: %s" % e)
     problems = check_status(sections, config)
     for name, _, what in problems:
-        print("Where it stands, %s: %s" % (name, what))
+        print("Current progress, %s: %s" % (name, what))
     if args.problems:
         with open(args.problems, "w", encoding="utf-8") as f:
             f.write(problems_page(problems) if problems else "")

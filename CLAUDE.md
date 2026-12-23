@@ -1,11 +1,11 @@
 # Notes for working on this repository
 
 - This is where all planning for togetherings-org lives (README.md says what goes where). **Issues are the source**:
-  the project board and the roadmap page (faya.togetherings.org/plans/) are made from them.
+  the roadmap page (faya.togetherings.org/plans/) is made from them, and there's no project board.
 - **Keeping the issues up to date is part of every piece of work**, in any repository: when a pull request starts or
   finishes something, move its issue on (`idea` -> `planned` -> `in progress`, then close it when it's merged), and
-  update that game's `status` issue ("<name>: where it stands") by editing its description, not by adding comments.
-  **That issue has only Version, Next, and Done, in under 2,000 characters** (README.md, "Where it stands"): anything
+  update that game's `status` issue ("<name>: current progress") by editing its description, not by adding comments.
+  **That issue has only Version, Next, and Done, in under 2,000 characters** (README.md, "Current progress"): anything
   still to do gets its own issue, and reference goes in the repository's `docs/`. The page's build checks this.
   Mention the issue in the pull request ("Part of togetherings-org/lit#12") so GitHub links them.
 - **Games that work on a `develop` branch** (Edugame Kit's docs/DEVELOP.md; Plenty Heaps first): an issue is
@@ -19,8 +19,7 @@
   issue (`games`, `lessons`, `all games`, `server`, `organization`; README.md): give every new issue here one, and add
   a new area only with the owner. When an idea is part of another, make it a sub-issue (REST: `POST
   .../issues/<parent>/sub_issues` with the child's `id`, not its number). Never add other labels without the owner.
-- Sessions can't change the board's own fields (GitHub's GraphQL API is blocked): everything on the board comes from
-  the issues and their labels.
+- An issue's stage comes only from its labels (`idea`, `planned`, `in progress`) and whether it's closed.
 - Everything here is public (owner's choice): write issues for anyone to read. Words people see: plain words,
   sentence case, active voice, the Oxford comma in English lists, and nothing that says the games are only for
   schools.

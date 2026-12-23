@@ -3,7 +3,6 @@
 Where Togetherings plans its games and tools: what's in progress, what's planned, ideas, and how each one stands.
 
 - **The roadmap page:** <https://faya.togetherings.org/plans/>, built from the issues of every repository.
-- **The project board:** every issue from every repository, in one place (the link is on the roadmap page).
 - **Have an idea, or found a problem?** [Open an issue here](https://github.com/togetherings-org/plans/issues/new/choose),
   or in the game's own repository if you know which one it's about.
 
@@ -14,13 +13,13 @@ Where Togetherings plans its games and tools: what's in progress, what's planned
   several games at once (achievements across games, a shared question format).
 - **Games inside Edugame Hub** (Wiki Blaze and Smoke Signals) have their issues in the `edugame-hub` repository, with
   the label `wiki-blaze` or `smoke-signals`. The roadmap page gives each its own row (`parts` in `roadmap.json`),
-  with its own "where it stands" issue.
-- **"Where it stands":** each project has one issue labelled `status` that says how things are now (below).
+  with its own "current progress" issue.
+- **"Current progress":** each project has one issue labelled `status` that says how things are now (below).
 
-## Where it stands
+## Current progress
 
-Each project (and each game inside Edugame Hub) has one open issue with the label `status`, called "<name>: where it
-stands". It says how things are now, in three parts and nothing else:
+Each project (and each game inside Edugame Hub) has one open issue with the label `status`, called "<name>: current
+progress". It says how things are now, in three parts and nothing else:
 
 ```markdown
 **Version:** 0.25.0 is out, and 0.26.0 is on the way.
@@ -40,7 +39,7 @@ stands". It says how things are now, in three parts and nothing else:
 
 The roadmap page shows Version and Next in a box at the top of the project's row. Each time the page is built, it checks
 these issues: one for each project, the three parts, the length, the latest release in Version, and no closed issues in
-Next. What it finds is listed in an issue here, "Where it stands: needs tidying", which opens and closes by itself.
+Next. What it finds is listed in an issue here, "Current progress: needs tidying", which opens and closes by itself.
 
 ## Labels
 
@@ -49,9 +48,9 @@ Every repository has the same labels, and this repository also has area labels (
 | Kind | Labels |
 |---|---|
 | What it is (GitHub's own) | `bug`, `enhancement`, `documentation`, `question`, `help wanted` (it needs other people, like a review by Krio speakers), and our `accessibility` and `translation` |
-| Where it is | `idea` (not decided yet), `planned` (decided), `in progress` (being worked on). Closing the issue means it's done. |
+| Where it is | `idea` (not decided yet), `planned` (decided), `in progress` (being worked on). Closing the issue means it's finished. |
 | Who raised it | `from-owner`, `from-claude` |
-| Where it stands | `status` (one per game: see above) |
+| Current progress | `status` (one per project: see above) |
 | Which game, inside Edugame Hub | `wiki-blaze`, `smoke-signals` (in `edugame-hub` only) |
 
 On the roadmap page, each issue is listed once, under its stage: **In progress** (`in progress`), **Planned** (`planned`),
@@ -68,7 +67,7 @@ and closes it when that work reaches `main`, ready for the next release.
 ### Areas (this repository only)
 
 Each issue here has one area label, so ideas for many different things stay easy to find. On the roadmap page,
-each area is a row under **New things**, with the names in `roadmap.json` (`areas`), and the board can filter by them
+each area is a row under **New things**, with the names in `roadmap.json` (`areas`), and GitHub can filter by them
 (`label:"area: server"`). Issues in a game's own repository don't need one: the repository says what they're about.
 
 | Label | What goes there |
@@ -103,22 +102,21 @@ a subject from "Subjects not covered yet" that's taken further becomes a sub-iss
   change the next time it's built. If the website can't be read, the page has a plain link back instead.
 - **`.github/workflows/pages.yml`** builds and publishes the page when something is merged here, when an issue here
   changes, when another repository says one of its issues changed, and once a day.
-- **`.github/workflows/track-issues.yml`** is what every repository does when one of its issues changes: it adds new
-  issues to the board and asks for the page to be built again. Each repository calls it from a small
+- **`.github/workflows/track-issues.yml`** is what every repository does when one of its issues changes: it asks
+  for the page to be built again. Each repository calls it from a small
   `.github/workflows/plans.yml` (a copy of `templates/plans.yml`), so changes made here reach them all.
 
 ### Organization settings it needs
 
 The workflows use a GitHub App that belongs to the organization, **Togetherings plans**. Its key doesn't expire:
-each time a workflow runs, it makes a token that lasts an hour at most and has only what that step needs (the board
-for adding issues, and the plans repository for asking for the page to be built again).
+each time a workflow runs, it makes a token that lasts an hour at most and can only reach this
+repository, to ask for the page to be built again.
 
-The app has **Organization > Projects: read and write**, and **Repository > Contents: read and write**, **Issues:
-read-only**, and **Pull requests: read-only**, and is installed on all the organization's repositories.
+The app needs **Repository > Contents: read and write**, and nothing else. It's installed on all the organization's
+repositories.
 
 In the organization's **Settings > Secrets and variables > Actions**:
 
-- **Variable `PLANS_PROJECT_URL`:** the board's address, `https://github.com/orgs/togetherings-org/projects/1`.
 - **Variable `PLANS_APP_CLIENT_ID`:** the app's Client ID (on the app's settings page).
 - **Secret `PLANS_APP_PRIVATE_KEY`:** the app's private key: the whole `.pem` file, from `-----BEGIN` to the end.
 

@@ -9,7 +9,7 @@
 #   * once a day, for new releases, and for what has been finished for a while;
 #   * from the Actions tab: GitHub Pages > Run workflow.
 #
-# It also checks every "where it stands" issue (README.md, "Where it stands"), and keeps one issue here that lists the
+# It also checks every "current progress" issue (README.md, "Current progress"), and keeps one issue here that lists the
 # ones to tidy. That issue is opened, updated, and closed by itself.
 #
 # One-time setup: Settings > Pages > Source: GitHub Actions.
@@ -51,12 +51,12 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           GOATCOUNTER_CODE: ${{ vars.GOATCOUNTER_CODE }}
         run: python tools/build_roadmap.py -o _site --problems problems.md
-      - name: Keep the list of "where it stands" issues to tidy
+      - name: Keep the list of "current progress" issues to tidy
         continue-on-error: true          # the page matters more
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          TITLE: "Where it stands: needs tidying"
+          TITLE: "Current progress: needs tidying"
         run: |
           number=$(gh api "repos/$REPO/issues?state=open&creator=github-actions%5Bbot%5D&per_page=100" \
             --jq "[.[] | select(.title == \"$TITLE\")][0].number // empty")
