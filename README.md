@@ -15,9 +15,32 @@ Where Togetherings plans its games and tools: what's in progress, what's planned
 - **Games inside Edugame Hub** (Wiki Blaze and Smoke Signals) have their issues in the `edugame-hub` repository, with
   the label `wiki-blaze` or `smoke-signals`. The roadmap page gives each its own row (`parts` in `roadmap.json`),
   with its own "where it stands" issue.
-- **"Where it stands":** each game has one issue labelled `status`, kept up to date, that says where it is now:
-  what's done, what's open, what's next. It's edited in place rather than added to, so it always reads as now. The
-  roadmap page links it in the game's row.
+- **"Where it stands":** each project has one issue labelled `status` that says how things are now (below).
+
+## Where it stands
+
+Each project (and each game inside Edugame Hub) has one open issue with the label `status`, called "<name>: where it
+stands". It says how things are now, in three parts and nothing else:
+
+```markdown
+**Version:** 0.25.0 is out, and 0.26.0 is on the way.
+
+**Next:** Play every lesson through, then release Lit Typing 1.0.0 (#48).
+
+**Done:**
+- **English:** lessons 1 to 20, and Reviews #1 to #5.
+```
+
+- **Next** is a sentence or two that points to issues. **Anything still to do has an issue of its own,** so it's found
+  under its stage, by its labels, and by its title. (Publishing a release doesn't need one.)
+- **Reference goes in the repository's `docs/`:** how something works, how it was made, and decisions with their reasons.
+- **What changed lately is in the CHANGELOG,** not here: it goes out of date.
+- **Under 2,000 characters.** If it needs more, something in it belongs in one of the places above.
+- It's edited in place, not commented on.
+
+The roadmap page shows Version and Next in a box at the top of the project's row. Each time the page is built, it checks
+these issues: one for each project, the three parts, the length, the latest release in Version, and no closed issues in
+Next. What it finds is listed in an issue here, "Where it stands: needs tidying", which opens and closes by itself.
 
 ## Labels
 
@@ -72,12 +95,14 @@ a subject from "Subjects not covered yet" that's taken further becomes a sub-iss
   and order, from <https://faya.togetherings.org/catalogue.json>. So a change to the website's `catalogue.json`, or to a
   game's own manifest, changes this page too, the next time it's built. `extra` in `roadmap.json` has the website itself,
   which isn't in the catalogue. If the catalogue can't be read, every project is under one heading.
+- **Searching the page** looks in titles, tags, project names, and issue numbers (`#48`, or `lit 48`), and in the
+  descriptions: the words in each are in `search.json`, which loads when someone starts to search.
 - **The page's menu, footer, and visit counter** are the website's: the build puts in what's in
   <https://faya.togetherings.org/shared.json>. Change them in
   [togetherings-org.github.io](https://github.com/togetherings-org/togetherings-org.github.io), and this page has the
   change the next time it's built. If the website can't be read, the page has a plain link back instead.
 - **`.github/workflows/pages.yml`** builds and publishes the page when something is merged here, when an issue here
-  changes, and when another repository says one of its issues changed.
+  changes, when another repository says one of its issues changed, and once a day.
 - **`.github/workflows/track-issues.yml`** is what every repository does when one of its issues changes: it adds new
   issues to the board and asks for the page to be built again. Each repository calls it from a small
   `.github/workflows/plans.yml` (a copy of `templates/plans.yml`), so changes made here reach them all.

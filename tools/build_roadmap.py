@@ -11,8 +11,9 @@ Each open issue goes under one stage, decided by its labels (see README.md):
 - "in progress" -> In progress; "planned" -> Planned; anything else -> Ideas.
 - Issues labelled "question" (and nothing to say they're planned) are left off: they aren't plans.
 - Closed issues show under Finished for `done_days` days, unless they were closed as not planned.
-- An open issue labelled "status" ("<name>: where it stands") isn't under a stage: it's linked in its project's row, as
-  the place that says how things stand.
+- An open issue labelled "status" ("<name>: where it stands") isn't under a stage: its version and what's next are in a
+  box at the top of its project's row. README.md says what goes in these issues, and check_status() finds the ones that
+  don't keep to it (--problems FILE writes the list, for the Pages workflow).
 - Labels that say what kind of issue it is (`kinds` in roadmap.json: bugs, accessibility ...) show as tags beside it.
 
 Which group a project is in, its name, its icon, and the order come from the website's catalogue (its catalogue.json, by
@@ -26,7 +27,9 @@ workflow sets it from the organization's variable). The page then gets GoatCount
 "Views for this page: 1,234 · stats by GoatCounter" from GoatCounter's public counter, linking to this page on the
 dashboard (hidden until the count loads).
 
-Standard library only. Writes index.html, roadmap.css, roadmap.js, and roadmap.json (the same data, for other tools).
+Searching looks in titles, tags, and issue numbers, and in the descriptions once search.json (the words in each) loads.
+
+Standard library only. Writes index.html, roadmap.css, roadmap.js, search.json, and roadmap.json (the same data, for other tools).
 """
 
 import argparse
@@ -37,6 +40,7 @@ import os
 import re
 import shutil
 import sys
+import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -51,6 +55,8 @@ STAGES = [
     ("done", "Finished", "finished"),
 ]
 NEW = "plans"                # the repository whose issues are new things, not about one project
+STATUS_PARTS = ("Version", "Next", "Done")     # what a "where it stands" issue has, and nothing else
+STATUS_LONGEST = 2000                          # characters
 JUST_FINISHED = 4            # how many the page starts with, one for each project at most
 
 AREA = "area:"
@@ -88,6 +94,9 @@ class GitHubSource:
     def issues(self, repo):
         return self._get("/repos/%s/%s/issues?state=all&per_page=100" % (self.org, repo))
 
+    def releases(self, repo):
+        return self._get("/repos/%s/%s/releases?per_page=100" % (self.org, repo))
+
 
 class LocalSource:
     """The same, from a file: {"repos": [{"name": ...}, ...], "issues": {"<repo>": [...]}}."""
@@ -101,6 +110,9 @@ class LocalSource:
 
     def issues(self, repo):
         return self.data["issues"].get(repo, [])
+
+    def releases(self, repo):
+        return self.data.get("releases", {}).get(repo, [])
 
 
 def _next_link(header):
@@ -144,7 +156,10 @@ def collect(source, config, now):
     parts = config.get("parts", {})
     sections = []
     for repo in repos:
-        issues = [i for i in source.issues(repo["name"]) if "pull_request" not in i]
+        everything = source.issues(repo["name"])
+        closed = {i["number"] for i in everything if i.get("state") == "closed"}       # pull requests too
+        issues = [i for i in everything if "pull_request" not in i]
+        released = latest_release(source.releases(repo["name"])) if issues else None
         base = "https://github.com/%s/%s" % (config["org"], repo["name"])
         mine = parts.get(repo["name"], [])
         part_labels = {p["label"] for p in mine}
@@ -157,6 +172,7 @@ def collect(source, config, now):
         for key, name, url, group in groups:
             section = _section(key, name, url, group, now, config, repo["name"])
             if section:
+                section.update(closed=closed, release=released if key == repo["name"] else None)
                 sections.append(section)
     return sections
 
@@ -165,14 +181,38 @@ def _labels(issue):
     return {l["name"] if isinstance(l, dict) else l for l in issue.get("labels", [])}
 
 
+def latest_release(releases):
+    """The newest published version ("0.6.0"), or None. Releases of other files (faya-spot's ZIM files) don't count."""
+    tags = [r["tag_name"] for r in releases if not r.get("draft") and re.match(r"v\d", r["tag_name"])]
+    return max((t[1:] for t in tags), key=lambda t: tuple(int(n) for n in re.findall(r"\d+", t)), default=None)
+
+
+def status_parts(body):
+    """{"Version": its text, "Next": ..., "Done": ...}: the parts of a "where it stands" issue that are there."""
+    found = re.split(r"^\*\*(%s)(?::\*\*|\*\*)" % "|".join(STATUS_PARTS), (body or "").replace("\r", ""), flags=re.M)
+    return {name: re.split(r"^---", text, flags=re.M)[0].strip() for name, text in zip(found[1::2], found[2::2])}
+
+
+def words_of(text):
+    """The words in an issue's description, once each, in lower case without accents: what search.json has."""
+    text = re.sub(r"https?://\S+|Generated by \[Claude Code\]", " ", text or "")
+    text = unicodedata.normalize("NFD", text.lower())
+    text = "".join(c for c in text if not unicodedata.combining(c))
+    return " ".join(sorted({w for w in re.findall(r"[^\W_]{2,}", text) if not w.isdigit()}))
+
+
 def _section(key, name, url, issues, now, config, repo):
     """One section of the page: its issues by stage, and its "where it stands" issue. None when it has nothing."""
-    stages, status = {k: [] for k, _, _ in STAGES}, None
+    stages, status, statuses = {k: [] for k, _, _ in STAGES}, None, 0
     for issue in issues:
         labels = _labels(issue)
         if "status" in labels:
-            if issue.get("state") == "open" and (status is None or issue["number"] < status["number"]):
-                status = {"number": issue["number"], "title": issue["title"], "url": issue["html_url"]}
+            if issue.get("state") == "open":
+                statuses += 1
+                if status is None or issue["number"] < status["number"]:
+                    status = {"number": issue["number"], "title": issue["title"], "url": issue["html_url"],
+                              "id": "%s#%d" % (repo, issue["number"]), "updated": issue.get("updated_at"),
+                              "body": issue.get("body") or ""}
             continue
         stage = stage_of(issue, now, config.get("done_days", 60))
         if stage is None:
@@ -180,6 +220,7 @@ def _section(key, name, url, issues, now, config, repo):
         areas = sorted(l[len(AREA):].strip() for l in labels if l.startswith(AREA))
         stages[stage].append({
             "number": issue["number"], "title": issue["title"], "url": issue["html_url"],
+            "id": "%s#%d" % (repo, issue["number"]), "words": words_of(issue.get("body")),
             "area": areas[0] if areas else None, "parent": _parent(issue, config["org"], repo),
             "kinds": [k for k in config.get("kinds", {}) if k in labels],
             "updated": issue.get("updated_at"), "closed": issue.get("closed_at"),
@@ -191,7 +232,72 @@ def _section(key, name, url, issues, now, config, repo):
             items.sort(key=lambda i: i["closed"] or "", reverse=True)
         else:
             items.sort(key=lambda i: i["number"])
-    return {"repo": key, "name": name, "url": url, "status": status, "stages": stages}
+    return {"repo": key, "name": name, "url": url, "status": status, "statuses": statuses, "stages": stages}
+
+
+def check_status(sections, config):
+    """What's wrong with the "where it stands" issues, as [(project, its issue's address or None, what to do)]."""
+    closed = {s["repo"]: s["closed"] for s in sections}
+    out = []
+    for s in sections:
+        if s["repo"] == NEW:
+            continue
+        status, found = s["status"], []
+        if status is None:
+            out.append((s["name"], None, 'It has no "where it stands" issue: open one with the label `status`.'))
+            continue
+        if s["statuses"] > 1:
+            found.append("It has %d open issues with the label `status`: keep one." % s["statuses"])
+        parts = status_parts(status["body"])
+        missing = [p for p in STATUS_PARTS if not parts.get(p)]
+        if missing:
+            found.append("It has no %s." % " or ".join("**%s:**" % p for p in missing))
+        if len(status["body"]) > STATUS_LONGEST:
+            found.append("It's {:,} characters long, and the most is {:,}: give what's still to do issues of its own, and "
+                         "move reference to the repository's `docs/`.".format(len(status["body"]), STATUS_LONGEST))
+        if s["release"] and parts.get("Version") and s["release"] not in parts["Version"]:
+            found.append("**Version** doesn't mention %s, the latest release." % s["release"])
+        for repo, number in _refs(parts.get("Next", ""), config["org"], status["id"].split("#")[0]):
+            if number in closed.get(repo, ()):
+                found.append("**Next** mentions %s#%d, which is closed." % (repo, number))
+        out += [(s["name"], status["url"], f) for f in found]
+    return out
+
+
+def problems_page(problems):
+    """The text of the issue that lists them (the Pages workflow opens it, keeps it up to date, and closes it)."""
+    lines = ["Each project has one issue that says where it stands: its version, what's next, and what's done "
+             "([what goes there](https://github.com/togetherings-org/plans#where-it-stands)). These need tidying:", ""]
+    for name, url, what in problems:
+        lines.append("- **%s:** %s" % ("[%s](%s)" % (name, url) if url else name, what))
+    return "\n".join(lines + ["", "This list is made each time the plans page is built. The issue closes by itself once "
+                              "everything here is done.", ""])
+
+
+REF = re.compile(r"(?<![\w/&])(?:(?:([\w.-]+)/)?([\w.-]+))?#(\d+)\b")
+
+
+def _refs(text, org, repo):
+    """[(repository, number)]: the issues a text mentions, like #12, plans#12, or togetherings-org/plans#12."""
+    return [(m.group(2) or repo, int(m.group(3))) for m in REF.finditer(text) if m.group(1) in (None, org)]
+
+
+def inline(text, org, repo):
+    """A line of an issue as HTML: bold, code, links, and mentions of issues. Everything else is plain text."""
+    kept = []
+
+    def keep(out):
+        kept.append(out)
+        return "\0%d\0" % (len(kept) - 1)
+
+    text = " ".join(text.replace("\0", "").split())
+    text = re.sub(r"`([^`]+)`", lambda m: keep("<code>%s</code>" % esc(m.group(1))), text)
+    text = re.sub(r"\[([^\]]+)\]\((https://[^\s)]+)\)",
+                  lambda m: keep('<a href="%s">%s</a>' % (esc(m.group(2)), esc(m.group(1)))), text)
+    text = REF.sub(lambda m: keep('<a href="https://github.com/%s/%s/issues/%s">%s#%s</a>' % (
+        esc(m.group(1) or org), esc(m.group(2) or repo), m.group(3), esc(m.group(2) or ""), m.group(3))), text)
+    text = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", esc(text))
+    return re.sub("\0([0-9]+)\0", lambda m: kept[int(m.group(1))], text)
 
 
 def _parent(issue, org, repo):
@@ -237,7 +343,7 @@ def make_rows(sections, config, catalogue):
         entry = catalogue.get(s["repo"]) or extra.get(s["repo"]) or {}
         rows[group_of.get(entry.get("category"), fallback)].append(
             {"id": s["repo"], "name": entry.get("name") or s["name"], "icon": entry.get("icon"), "url": s["url"],
-             "status": s["status"], "stages": s["stages"]})
+             "status": s["status"], "release": s.get("release"), "stages": s["stages"]})
     for group in rows:
         if group != "new":
             rows[group].sort(key=lambda r: places.get(r["id"], len(places)))
@@ -274,8 +380,8 @@ def _row(row, group, config):
         counts.append('<span class="n stage-%s" data-stage="%s"><b>%d</b> %s</span>'
                       % (key, key, len(items), "idea" if key == "ideas" and len(items) == 1 else word))
         lists.append('<div class="stage stage-%s" data-stage="%s"><h3>%s</h3><ul>%s</ul></div>' % (key, key, title, "".join(
-            '<li%s data-kinds="%s"><a href="%s">%s</a>%s</li>'
-            % (' class="sub"' if sub else "", esc("|".join(i["kinds"])), esc(i["url"]), esc(i["title"]), _tags(i, config))
+            '<li%s data-issue="%s" data-kinds="%s"><a href="%s">%s</a>%s</li>'
+            % (' class="sub"' if sub else "", esc(i["id"]), esc("|".join(i["kinds"])), esc(i["url"]), esc(i["title"]), _tags(i, config))
             for i, sub in in_order(items))))
     if group["id"] == "new":
         icon = ""
@@ -283,10 +389,26 @@ def _row(row, group, config):
         icon = '<img src="%s" alt="" width="36" height="36">' % esc(row["icon"])
     else:                                    # a letter: a T for Faya Timetables
         icon = '<span class="letter" aria-hidden="true">%s</span>' % esc(re.sub(r"^(Faya|The) ", "", row["name"])[:1].upper())
-    links = ('<a href="%s">Where it stands</a> ' % esc(row["status"]["url"])) if row["status"] else ""
     return ('<details class="row" id="%s"><summary>%s<span class="name">%s</span> <span class="counts">%s</span></summary>'
-            '<div class="inside">%s<p class="links">%s<a href="%s">Every issue on GitHub</a></p></div></details>'
-            % (esc(row["id"]), icon, esc(row["name"]), " ".join(counts), "".join(lists), links, esc(row["url"])))
+            '<div class="inside">%s%s<p class="links"><a href="%s">Every issue on GitHub</a></p></div></details>'
+            % (esc(row["id"]), icon, esc(row["name"]), " ".join(counts), _stands(row, config) if row["status"] else "",
+               "".join(lists), esc(row["url"])))
+
+
+def _stands(row, config):
+    """The box at the top of a row: its version and what's next, from its "where it stands" issue. When a newer version is
+    out than the issue says, the version comes from the release."""
+    status, repo = row["status"], row["status"]["id"].split("#")[0]
+    parts = status_parts(status["body"])
+    version, following = (parts.get(p, "").split("\n\n")[0] for p in ("Version", "Next"))
+    if row["release"] and row["release"] not in version:
+        version = "%s is out." % row["release"]
+    lines = "".join("<p><b>%s:</b> %s</p>" % (name, inline(text, config["org"], repo))
+                    for name, text in (("Version", version), ("Next", following)) if text)
+    when = _when(status["updated"]) if status["updated"] else None
+    return ('<div class="stands" data-issue="%s"><h3>Where it stands</h3>%s<p class="rest"><a href="%s">What\'s done, and '
+            'the rest</a>%s</p></div>' % (esc(status["id"]), lines, esc(status["url"]),
+                                         " &middot; updated %d %s" % (when.day, when.strftime("%B %Y")) if when else ""))
 
 
 def _now(groups):
@@ -324,7 +446,7 @@ def _controls(groups, config):
             '<div class="pick"><button type="button" class="open" aria-expanded="false" aria-controls="choices">'
             '<span class="sr">Stages and kinds: </span><span class="chosen">Everything</span></button>'
             '<div class="choices" id="choices" hidden>%s</div></div>'
-            '<input type="search" placeholder="Search the plans" aria-label="Search the plans"></div>\n'
+            '<input type="search" placeholder="Search the plans, or #12" aria-label="Search the plans, or type an issue\'s number, like #12"></div>\n'
             '<div class="found" hidden><p role="status"></p><button type="button" class="open-all">Open all</button>'
             '<button type="button" class="everything" hidden>Show everything</button></div>' % (buttons, boxes))
 
@@ -475,8 +597,14 @@ def build(out_dir, source, config, now=None, goatcounter=None, shared=None, cata
     os.makedirs(out_dir, exist_ok=True)
     with open(os.path.join(out_dir, "index.html"), "w", encoding="utf-8") as f:
         f.write(render(sections, config, now, goatcounter, shared, catalogue))
+    # The words in each description, for the search box: a file of its own, so only people who search load it.
+    words = {i["id"]: i.pop("words") for s in sections for v in s["stages"].values() for i in v}
+    words.update((s["status"]["id"], words_of(s["status"]["body"])) for s in sections if s["status"])
+    with open(os.path.join(out_dir, "search.json"), "w", encoding="utf-8") as f:
+        json.dump(words, f, ensure_ascii=False, separators=(",", ":"))
+    public = [{k: v for k, v in s.items() if k not in ("closed", "statuses")} for s in sections]
     with open(os.path.join(out_dir, "roadmap.json"), "w", encoding="utf-8") as f:
-        json.dump({"updated": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "sections": sections}, f, ensure_ascii=False, indent=1)
+        json.dump({"updated": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "sections": public}, f, ensure_ascii=False, indent=1)
     for name in ("roadmap.css", "roadmap.js"):
         shutil.copy(os.path.join(ROOT, "site", name), os.path.join(out_dir, name))
     return sections
@@ -488,6 +616,8 @@ def main(argv=None):
     parser.add_argument("--from", dest="source", help="read repositories and issues from this JSON file")
     parser.add_argument("--goatcounter", default=os.environ.get("GOATCOUNTER_CODE") or None,
                         help="count visits with this GoatCounter code (or set GOATCOUNTER_CODE)")
+    parser.add_argument("--problems", metavar="FILE", help="write what's wrong with the \"where it stands\" issues here "
+                                                           "(empty when nothing is)")
     args = parser.parse_args(argv)
     with open(os.path.join(ROOT, "roadmap.json"), encoding="utf-8") as f:
         config = json.load(f)
@@ -497,6 +627,12 @@ def main(argv=None):
                          catalogue=read_catalogue(config))
     except RoadmapError as e:
         sys.exit("Couldn't build the roadmap: %s" % e)
+    problems = check_status(sections, config)
+    for name, _, what in problems:
+        print("Where it stands, %s: %s" % (name, what))
+    if args.problems:
+        with open(args.problems, "w", encoding="utf-8") as f:
+            f.write(problems_page(problems) if problems else "")
     print("Wrote %s: %d repositories, %d items." % (args.out, len(sections),
           sum(len(v) for s in sections for v in s["stages"].values())))
 

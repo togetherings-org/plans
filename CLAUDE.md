@@ -5,6 +5,8 @@
 - **Keeping the issues up to date is part of every piece of work**, in any repository: when a pull request starts or
   finishes something, move its issue on (`idea` -> `planned` -> `in progress`, then close it when it's merged), and
   update that game's `status` issue ("<name>: where it stands") by editing its description, not by adding comments.
+  **That issue has only Version, Next, and Done, in under 2,000 characters** (README.md, "Where it stands"): anything
+  still to do gets its own issue, and reference goes in the repository's `docs/`. The page's build checks this.
   Mention the issue in the pull request ("Part of togetherings-org/lit#12") so GitHub links them.
 - **Games that work on a `develop` branch** (Edugame Kit's docs/DEVELOP.md; Plenty Heaps first): an issue is
   `in progress` once its work is on `develop`, and closed when the pull request from `develop` into `main` merges

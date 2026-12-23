@@ -55,7 +55,7 @@ class RoadmapTest(unittest.TestCase):
     def test_status_issue_is_linked_not_listed(self):
         self.assertEqual(self.by_repo["lit"]["status"]["number"], 3)
         self.assertNotIn("Lit Typing: where it stands", [i["title"] for v in self.by_repo["lit"]["stages"].values() for i in v])
-        self.assertIn('<a href="https://github.com/togetherings-org/lit/issues/3">Where it stands</a>', self.row("lit"))
+        self.assertIn('<a href="https://github.com/togetherings-org/lit/issues/3">What\'s done, and the rest</a>', self.row("lit"))
         # A repository with only a status issue (and a question) still has its row, with no stages.
         self.assertIn("Where it stands", self.row("singe"))
         self.assertEqual(sum(len(v) for v in self.by_repo["singe"]["stages"].values()), 0)
@@ -104,7 +104,7 @@ class RoadmapTest(unittest.TestCase):
     def test_sub_issues_come_after_their_parent(self):
         self.assertEqual(self.by_repo["plans"]["stages"]["ideas"][2]["parent"], 2)
         row = self.row("new-all-games")
-        self.assertIn('Achievements across games &lt;b&gt;</a></li><li class="sub" data-kinds=""><a '
+        self.assertIn('Achievements across games &lt;b&gt;</a></li><li class="sub" data-issue="plans#4" data-kinds=""><a '
                       'href="https://github.com/togetherings-org/plans/issues/4">Badges to take elsewhere</a></li>', row)
         self.assertEqual(self.page.count("Badges to take elsewhere"), 1)
         # Children of a child, and an issue whose parent isn't in the list.
@@ -161,6 +161,57 @@ class RoadmapTest(unittest.TestCase):
         self.assertEqual(self.by_repo["smoke-signals"]["status"]["number"], 22)
         self.assertEqual(self.by_repo["wiki-blaze"]["name"], "Wiki Blaze")
         self.assertIn('href="https://github.com/togetherings-org/edugame-hub/issues?q=label%3Awiki-blaze"', self.page)
+
+    def test_where_it_stands_shows_the_version_and_what_is_next(self):
+        box = self.row("lit").split('<div class="stands" data-issue="lit#3">')[1].split("</div>")[0]
+        self.assertIn("<p><b>Version:</b> 0.2.0 is out. 0.3.0 is on <code>main</code>.</p>", box)
+        self.assertIn('<b>Next:</b> Lessons 17 to 20 (<a href="https://github.com/togetherings-org/lit/issues/30">#30</a>), and '
+                      '&lt;b&gt;badges&lt;/b&gt; (<a href="https://github.com/togetherings-org/plans/issues/4">plans#4</a>).', box)
+        self.assertNotIn("lessons 1 to 16", box)
+        self.assertIn("updated 14 December 2026", box)
+        self.assertLess(self.row("lit").index("Where it stands"), self.row("lit").index("<h3>In progress</h3>"))
+        # A newer release than the issue says: the version comes from the release.
+        row = {"status": self.by_repo["lit"]["status"], "release": "0.4.0"}
+        self.assertIn("<b>Version:</b> 0.4.0 is out.</p>", build_roadmap._stands(row, self.config))
+
+    def test_latest_release_leaves_out_drafts_and_other_files(self):
+        self.assertEqual(self.by_repo["lit"]["release"], "0.2.0")
+        self.assertEqual(build_roadmap.latest_release([{"tag_name": "v0.9.0"}, {"tag_name": "v0.10.0"}]), "0.10.0")
+        self.assertIsNone(build_roadmap.latest_release([{"tag_name": "zim-1"}]))
+
+    def test_inline_text_is_safe(self):
+        out = build_roadmap.inline('**a** `<i>` [x](javascript:alert) [y](https://e.org/"a) <script> #7 a#b x/y#8', "o", "r")
+        self.assertEqual(out, '<b>a</b> <code>&lt;i&gt;</code> [x](javascript:alert) <a href="https://e.org/&quot;a">y</a> '
+                              '&lt;script&gt; <a href="https://github.com/o/r/issues/7">#7</a> a#b '
+                              '<a href="https://github.com/x/y/issues/8">y#8</a>')
+
+    def test_search_words(self):
+        with open(os.path.join(self.out, "search.json"), encoding="utf-8") as f:
+            words = json.load(f)
+        self.assertEqual(words["lit#32"], "about after does nothing on phones pressing")   # no numbers, addresses, or accents
+        self.assertIn("lessons", words["lit#3"])
+        with open(os.path.join(self.out, "roadmap.json"), encoding="utf-8") as f:
+            self.assertNotIn('"words"', f.read())
+
+    def check(self, **changes):
+        section = {"repo": "lit", "name": "Lit Typing", "statuses": 1, "release": "0.2.0", "closed": {30},
+                   "status": dict(self.by_repo["lit"]["status"], body="**Version:** 0.2.0\n\n**Next:** More.\n\n**Done:**\n- It.")}
+        section.update(changes)
+        if isinstance(changes.get("status"), str):
+            section["status"] = dict(self.by_repo["lit"]["status"], body=changes["status"])
+        return [what for _, _, what in build_roadmap.check_status([section], self.config)]
+
+    def test_where_it_stands_is_checked(self):
+        self.assertEqual(self.check(), [])
+        self.assertIn("no \"where it stands\" issue", self.check(status=None)[0])
+        self.assertIn("2 open issues", self.check(statuses=2)[0])
+        self.assertIn("no **Next:** or **Done:**", self.check(status="**Version:** 0.2.0")[0])
+        self.assertIn("2,043 characters", self.check(status="**Version:** 0.2.0\n\n**Next:** x\n\n**Done:** " + "y" * 2000)[0])
+        self.assertIn("doesn't mention 0.3.0", self.check(release="0.3.0")[0])
+        self.assertIn("lit#30, which is closed", self.check(status="**Version:** 0.2.0\n**Next:** #30\n**Done:** x")[0])
+        self.assertEqual(self.check(repo="plans", status=None), [])          # new things have none
+        page = build_roadmap.problems_page([("Lit Typing", "https://x", "Fix."), ("New", None, "Open one.")])
+        self.assertIn("- **[Lit Typing](https://x):** Fix.\n- **New:** Open one.", page)
 
     def test_next_link(self):
         header = '<https://api.github.com/x?page=2>; rel="next", <https://api.github.com/x?page=5>; rel="last"'

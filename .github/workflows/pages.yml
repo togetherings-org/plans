@@ -6,7 +6,11 @@
 #   * when an issue here is opened, edited, labelled, closed, and so on;
 #   * when an issue changes in another repository: its "Plans" workflow sends a "plans-changed" signal
 #     (needs the organization's "Togetherings plans" GitHub App: see README.md);
+#   * once a day, for new releases, and for what has been finished for a while;
 #   * from the Actions tab: GitHub Pages > Run workflow.
+#
+# It also checks every "where it stands" issue (README.md, "Where it stands"), and keeps one issue here that lists the
+# ones to tidy. That issue is opened, updated, and closed by itself.
 #
 # One-time setup: Settings > Pages > Source: GitHub Actions.
 # Visits are counted with GoatCounter when the organization's GOATCOUNTER_CODE variable is set.
@@ -18,11 +22,13 @@ on:
   issues:
   repository_dispatch:
     types: [plans-changed]
+  schedule:
+    - cron: "53 4 * * *"
   workflow_dispatch:
 
 permissions:
   contents: read
-  issues: read
+  issues: write      # only for the "needs tidying" issue
   pages: write
   id-token: write
 
@@ -44,7 +50,27 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           GOATCOUNTER_CODE: ${{ vars.GOATCOUNTER_CODE }}
-        run: python tools/build_roadmap.py -o _site
+        run: python tools/build_roadmap.py -o _site --problems problems.md
+      - name: Keep the list of "where it stands" issues to tidy
+        continue-on-error: true          # the page matters more
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          TITLE: "Where it stands: needs tidying"
+        run: |
+          number=$(gh api "repos/$REPO/issues?state=open&creator=github-actions%5Bbot%5D&per_page=100" \
+            --jq "[.[] | select(.title == \"$TITLE\")][0].number // empty")
+          if [ -s problems.md ]; then
+            if [ -n "$number" ]; then
+              gh api "repos/$REPO/issues/$number" --jq '.body // ""' > now.md
+              diff -qB now.md problems.md > /dev/null || gh api -X PATCH "repos/$REPO/issues/$number" -F body=@problems.md --silent
+            else
+              gh api "repos/$REPO/issues" -f title="$TITLE" -F body=@problems.md -f 'labels[]=planned' \
+                -f 'labels[]=documentation' -f 'labels[]=area: organization' --silent
+            fi
+          elif [ -n "$number" ]; then
+            gh api -X PATCH "repos/$REPO/issues/$number" -f state=closed -f state_reason=completed --silent
+          fi
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
