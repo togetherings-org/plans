@@ -54,10 +54,10 @@ class RoadmapTest(unittest.TestCase):
 
     def test_status_issue_is_linked_not_listed(self):
         self.assertEqual(self.by_repo["lit"]["status"]["number"], 3)
-        self.assertNotIn("Lit Typing: where it stands", [i["title"] for v in self.by_repo["lit"]["stages"].values() for i in v])
+        self.assertNotIn("Lit Typing: current progress", [i["title"] for v in self.by_repo["lit"]["stages"].values() for i in v])
         self.assertIn('<a href="https://github.com/togetherings-org/lit/issues/3">What\'s done, and the rest</a>', self.row("lit"))
         # A repository with only a status issue (and a question) still has its row, with no stages.
-        self.assertIn("Where it stands", self.row("singe"))
+        self.assertIn("Current progress", self.row("singe"))
         self.assertEqual(sum(len(v) for v in self.by_repo["singe"]["stages"].values()), 0)
 
     def test_stages_come_from_labels(self):
@@ -162,17 +162,17 @@ class RoadmapTest(unittest.TestCase):
         self.assertEqual(self.by_repo["wiki-blaze"]["name"], "Wiki Blaze")
         self.assertIn('href="https://github.com/togetherings-org/edugame-hub/issues?q=label%3Awiki-blaze"', self.page)
 
-    def test_where_it_stands_shows_the_version_and_what_is_next(self):
-        box = self.row("lit").split('<div class="stands" data-issue="lit#3">')[1].split("</div>")[0]
+    def test_current_progress_shows_the_version_and_what_is_next(self):
+        box = self.row("lit").split('<div class="progress" data-issue="lit#3">')[1].split("</div>")[0]
         self.assertIn("<p><b>Version:</b> 0.2.0 is out. 0.3.0 is on <code>main</code>.</p>", box)
         self.assertIn('<b>Next:</b> Lessons 17 to 20 (<a href="https://github.com/togetherings-org/lit/issues/30">#30</a>), and '
                       '&lt;b&gt;badges&lt;/b&gt; (<a href="https://github.com/togetherings-org/plans/issues/4">plans#4</a>).', box)
         self.assertNotIn("lessons 1 to 16", box)
         self.assertIn("updated 14 December 2026", box)
-        self.assertLess(self.row("lit").index("Where it stands"), self.row("lit").index("<h3>In progress</h3>"))
+        self.assertLess(self.row("lit").index("Current progress"), self.row("lit").index("<h3>In progress</h3>"))
         # A newer release than the issue says: the version comes from the release.
         row = {"status": self.by_repo["lit"]["status"], "release": "0.4.0"}
-        self.assertIn("<b>Version:</b> 0.4.0 is out.</p>", build_roadmap._stands(row, self.config))
+        self.assertIn("<b>Version:</b> 0.4.0 is out.</p>", build_roadmap._progress(row, self.config))
 
     def test_latest_release_leaves_out_drafts_and_other_files(self):
         self.assertEqual(self.by_repo["lit"]["release"], "0.2.0")
@@ -201,9 +201,9 @@ class RoadmapTest(unittest.TestCase):
             section["status"] = dict(self.by_repo["lit"]["status"], body=changes["status"])
         return [what for _, _, what in build_roadmap.check_status([section], self.config)]
 
-    def test_where_it_stands_is_checked(self):
+    def test_current_progress_is_checked(self):
         self.assertEqual(self.check(), [])
-        self.assertIn("no \"where it stands\" issue", self.check(status=None)[0])
+        self.assertIn("no \"current progress\" issue", self.check(status=None)[0])
         self.assertIn("2 open issues", self.check(statuses=2)[0])
         self.assertIn("no **Next:** or **Done:**", self.check(status="**Version:** 0.2.0")[0])
         self.assertIn("2,043 characters", self.check(status="**Version:** 0.2.0\n\n**Next:** x\n\n**Done:** " + "y" * 2000)[0])
