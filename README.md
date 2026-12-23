@@ -1,4 +1,4 @@
-# Plans and ideas
+# <img src="https://faya.games/brand/togetherings-small.svg" alt="" width="32" height="32"> Plans and ideas
 
 Where Togetherings plans its games and tools: what's in progress, what's planned, ideas, and how each one stands.
 
@@ -125,3 +125,7 @@ Without these settings nothing breaks: the workflows say what's missing and pass
 
 **If the key is ever lost or leaked:** on the app's settings page, generate a new private key, put it in the
 secret, and delete the old key there.
+
+## Licence
+
+[MIT](LICENSE).
