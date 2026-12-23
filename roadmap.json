@@ -3,8 +3,8 @@
   "org": "togetherings-org",
   "title": "Plans and ideas",
   "maker": "Togetherings",
-  "site": "https://faya.togetherings.org/",
-  "url": "https://faya.togetherings.org/plans/",
+  "site": "https://faya.games/",
+  "url": "https://faya.games/plans/",
   "done_days": 60,
   "skip": [".github"],
   "groups": [
@@ -14,7 +14,7 @@
     {"id": "new", "name": "New things", "button": "New"}
   ],
   "extra": {
-    "togetherings-org.github.io": {"category": "tool", "name": "The Faya Games website", "icon": "https://faya.togetherings.org/brand/faya-games.svg"}
+    "togetherings-org.github.io": {"category": "tool", "name": "The Faya Games website", "icon": "https://faya.games/brand/faya-games.svg"}
   },
   "kinds": {
     "bug": {"name": "Bugs", "tag": "Bug"},
