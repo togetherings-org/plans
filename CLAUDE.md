@@ -13,7 +13,7 @@
 - **Labels** are the same in every repository (README.md). Ideas Claude suggests get `from-claude`; ideas from the
   owner get `from-owner`. Kinds use GitHub's standard labels (`bug`, `enhancement`, `question`, ...), plus
   `translation`. In edugame-hub only, `wiki-blaze` and `smoke-signals` say which of its games an issue is about (each
-  is its own section on the roadmap page: `parts` in roadmap.json). This repository also has one `area: ...` label per
+  is its own row on the roadmap page: `parts` in roadmap.json). This repository also has one `area: ...` label per
   issue (`games`, `lessons`, `all games`, `server`, `organization`; README.md): give every new issue here one, and add
   a new area only with the owner. When an idea is part of another, make it a sub-issue (REST: `POST
   .../issues/<parent>/sub_issues` with the child's `id`, not its number). Never add other labels without the owner.

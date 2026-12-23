@@ -1,5 +1,5 @@
 {
-  "_about": "Settings for the roadmap page (tools/build_roadmap.py). names: what each repository is called on the page, in the order they're shown (repositories not listed come after, by name). skip: repositories left off the page. done_days: how long a closed issue stays under Done lately. areas: the heading for each \"area: <name>\" label, in the order the groups are shown.",
+  "_about": "Settings for the roadmap page (tools/build_roadmap.py). names: what each repository is called when the website's catalogue doesn't say, in the order they're shown without it (repositories not listed come after, by name). skip: repositories left off the page. done_days: how long a closed issue stays under Done lately. groups: the page's groups in order: the heading, the button's shorter name, and which of the website's catalogue categories it has (rest: also what isn't in the catalogue). extra: projects that aren't in the catalogue, with the category to show them under. kinds: labels that say what kind of issue it is, with the name to tick and the tag beside an issue. areas: the row for each \"area: <name>\" label under New things, in order.",
   "org": "togetherings-org",
   "title": "Plans and ideas",
   "maker": "Togetherings",
@@ -8,6 +8,22 @@
   "board": "https://github.com/orgs/togetherings-org/projects/1",
   "done_days": 60,
   "skip": [".github"],
+  "groups": [
+    {"id": "lesson", "name": "Lessons", "categories": ["lesson"]},
+    {"id": "game", "name": "Games", "categories": ["game"]},
+    {"id": "tool", "name": "Tools and more", "button": "Tools", "categories": ["tool", "make"], "rest": true},
+    {"id": "new", "name": "New things", "button": "New"}
+  ],
+  "extra": {
+    "togetherings-org.github.io": {"category": "tool", "name": "The Faya Games website", "icon": "https://faya.togetherings.org/brand/faya-games.svg"}
+  },
+  "kinds": {
+    "bug": {"name": "Bugs", "tag": "Bug"},
+    "accessibility": {"name": "Accessibility", "tag": "Accessibility"},
+    "translation": {"name": "Translation", "tag": "Translation"},
+    "documentation": {"name": "Documentation", "tag": "Documentation"},
+    "help wanted": {"name": "Help wanted", "tag": "Help wanted"}
+  },
   "areas": {
     "games": "New games",
     "lessons": "New lessons",
@@ -37,6 +53,8 @@
     "edugame-hub": "Edugame Hub",
     "edugame-template": "Edugame Template",
     "togetherings-org.github.io": "The Faya Games website",
-    "calibre-web": "Calibre-Web with Talking Pages"
+    "calibre-web": "Calibre-Web with Talking Pages",
+    "timetables": "Faya Timetables",
+    "faya-spot": "Faya Spot"
   }
 }
