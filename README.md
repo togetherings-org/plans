@@ -85,6 +85,18 @@ When an idea is part of a bigger one, it's added to that issue as a sub-issue (o
 a sub-issue straight after its parent. For example, the command line and HTML lessons are part of the coding lessons, and
 a subject from "Subjects not covered yet" that's taken further becomes a sub-issue of it.
 
+## When a release has a bad bug
+
+Publish the fix as the next release, then mark the bad one, so nobody picks it by mistake (in any repository):
+
+1. On GitHub, open **Releases**, then the bad release, and edit it.
+2. Tick **Set as a pre-release**.
+3. Put a warning at the top of its notes:
+
+   > ⚠️ **Don't use this version**: what goes wrong, in one line. Fixed in vX.Y.Z. Use vX.Y.Z or later.
+
+Don't delete the release or its tag, unless using it could do harm: anything that still names that version would break.
+
 ## How it works
 
 - **`tools/build_roadmap.py`** reads every public repository's issues and writes the page (standard library only;
