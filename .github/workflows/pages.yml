@@ -6,6 +6,8 @@
 #   * when an issue here is opened, edited, labelled, closed, and so on;
 #   * when an issue changes in another repository: its "Plans" workflow sends a "plans-changed" signal
 #     (needs the organization's "Togetherings plans" GitHub App: see README.md);
+#   * when the website (togetherings-org.github.io) is published, which sends the same signal: this page has its menu,
+#     footer, and colours;
 #   * once a day, for new releases, and for what has been finished for a while;
 #   * from the Actions tab: GitHub Pages > Run workflow.
 #

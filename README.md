@@ -111,9 +111,9 @@ Don't delete the release or its tag, unless using it could do harm: anything tha
 - **The page's menu, footer, and visit counter** are the website's: the build puts in what's in
   <https://faya.games/shared.json>. Change them in
   [togetherings-org.github.io](https://github.com/togetherings-org/togetherings-org.github.io), and this page has the
-  change the next time it's built. If the website can't be read, the page has a plain link back instead.
+  change a few minutes after the website is published, which has it built again. If the website can't be read, the page has a plain link back instead.
 - **`.github/workflows/pages.yml`** builds and publishes the page when something is merged here, when an issue here
-  changes, when another repository says one of its issues changed, and once a day.
+  changes, when another repository says one of its issues changed, when the website is published, and once a day.
 - **`.github/workflows/track-issues.yml`** is what every repository does when one of its issues changes: it asks
   for the page to be built again. Each repository calls it from a small
   `.github/workflows/plans.yml` (a copy of `templates/plans.yml`), so changes made here reach them all.
@@ -122,7 +122,8 @@ Don't delete the release or its tag, unless using it could do harm: anything tha
 
 The workflows use a GitHub App that belongs to the organization, **Togetherings plans**. Its key doesn't expire:
 each time a workflow runs, it makes a token that lasts an hour at most and can only reach this
-repository, to ask for the page to be built again.
+repository, to ask for the page to be built again. (The website's token can reach the `.github` repository too, whose
+profile page it also keeps up to date.)
 
 The app needs **Repository > Contents: read and write**, and nothing else. It's installed on all the organization's
 repositories.
