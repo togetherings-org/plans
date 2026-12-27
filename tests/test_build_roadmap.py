@@ -125,6 +125,7 @@ class RoadmapTest(unittest.TestCase):
         self.assertIn('data-of="kind" value="bug"> <span class="what">Bugs</span> <span class="many">1</span>', choices)
         self.assertNotIn("Documentation", choices)
         self.assertIn('<div class="find" hidden>', self.page)          # until roadmap.js runs
+        self.assertIn('<span class="chosen">Filters</span>', self.page)
 
     def test_questions_and_pull_requests_are_left_off(self):
         everything = [i["title"] for s in self.sections for v in s["stages"].values() for i in v]
