@@ -147,7 +147,8 @@
     });
     var chosen = boxes.filter(function (b) { return b.checked; })
                       .map(function (b) { return b.parentNode.querySelector(".what").textContent; });
-    one(".chosen").textContent = !chosen.length ? "Everything" : chosen[0] + (chosen.length > 1 ? " + " + (chosen.length - 1) : "");
+    one(".chosen").textContent = !chosen.length ? "Filters" : chosen[0] + (chosen.length > 1 ? " + " + (chosen.length - 1) : "");
+    open.querySelector(".sr").hidden = !chosen.length;
     groups.forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-group") === group)); });
     if (now) now.hidden = narrow;
     nothing.hidden = shown > 0;

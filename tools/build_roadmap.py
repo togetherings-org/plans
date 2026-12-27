@@ -444,7 +444,7 @@ def _controls(groups, config):
         for of, legend, choices in (("stage", "Stage", stages), ("kind", "Kind", kinds)) if any(n for _, _, n in choices))
     return ('<div class="find" hidden><div class="groups" role="group" aria-label="Show">%s</div>'
             '<div class="pick"><button type="button" class="open" aria-expanded="false" aria-controls="choices">'
-            '<span class="sr">Stages and kinds: </span><span class="chosen">Everything</span></button>'
+            '<span class="sr" hidden>Filters: </span><span class="chosen">Filters</span></button>'
             '<div class="choices" id="choices" hidden>%s</div></div>'
             '<input type="search" placeholder="Search the plans, or #12" aria-label="Search the plans, or type an issue\'s number, like #12"></div>\n'
             '<div class="found" hidden><p role="status"></p><button type="button" class="open-all">Open all</button>'
