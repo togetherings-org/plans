@@ -28,4 +28,6 @@
 - `.github/workflows/track-issues.yml` is called by every repository's `plans.yml` at `@main`: a change to it
   reaches them all at once, so keep its inputs and secrets the same. It uses the organization's GitHub App
   (`PLANS_APP_CLIENT_ID`, `PLANS_APP_PRIVATE_KEY`), not personal tokens.
+- **Several pull requests at once,** in any repository: one for each feature, and if two conflict, the newer one takes in the older one (README.md,
+  "Several pull requests at once").
 - Changes reach `main` through pull requests whose **Checks passed** job is green; the owner merges.

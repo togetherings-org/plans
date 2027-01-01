@@ -85,6 +85,20 @@ When an idea is part of a bigger one, it's added to that issue as a sub-issue (o
 a sub-issue straight after its parent. For example, the command line and HTML lessons are part of the coding lessons, and
 a subject from "Subjects not covered yet" that's taken further becomes a sub-issue of it.
 
+## Several pull requests at once
+
+Different chats often work on the same repository at the same time. In every repository:
+
+1. **One pull request for each feature,** each starting from `main`, whoever makes it. A fix to a feature whose pull request is still open goes
+   in that pull request.
+2. **Before opening or updating one, try it with the others that are open.** If nothing conflicts, they stay separate, and can be merged in any order.
+3. **If two conflict, the newer one takes in the older one:** it merges the older one's branch into its own, fixes the conflict, and runs the
+   tests. Its description starts with "Includes #73, so merging this merges both." Merging the newer one marks the older one as merged too.
+
+**What a pull request changes goes in files of its own in `changes/`**, not in CHANGELOG.md, which is where most conflicts came from. Edugame Kit's
+[docs/RELEASING.md](https://github.com/togetherings-org/edugame-kit/blob/main/docs/RELEASING.md) explains it, and how GitHub keeps the next release
+ready as a draft. A repository without a `changes/` folder yet still uses CHANGELOG.md.
+
 ## When a release has a bad bug
 
 Publish the fix as the next release, then mark the bad one, so nobody picks it by mistake (in any repository):
