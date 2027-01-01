@@ -58,7 +58,10 @@
     "faya-spot": "Faya Spot",
     "front-desk": "Front Desk",
     "bentopdf-offline": "BentoPDF offline",
-    "offline-app-store": "Offline app store",
+    "collections": "Collections",
+    "offline-downloads": "Offline downloads",
+    "offline-android-apps": "Offline Android apps",
+    "offline-linux-packages": "Offline Linux packages",
     "kolibri-dark-theme": "Kolibri dark theme"
   }
 }
