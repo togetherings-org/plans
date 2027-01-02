@@ -1,20 +1,64 @@
 {
-  "_about": "Settings for the roadmap page (tools/build_roadmap.py). names: what each repository is called when the website's catalogue doesn't say, in the order they're shown without it (repositories not listed come after, by name). skip: repositories left off the page. done_days: how long a closed issue stays under Done lately. groups: the page's groups in order: the heading, the button's shorter name, and which of the website's catalogue categories it has (rest: also what isn't in the catalogue). extra: projects that aren't in the catalogue, with the category to show them under. kinds: labels that say what kind of issue it is, with the name to tick and the tag beside an issue. areas: the row for each \"area: <name>\" label under New things, in order.",
+  "_about": "Settings for the roadmap pages (tools/build_roadmap.py). pages: one for each website, with its address, its words, its colors (a class in roadmap.css), and where its menu and footer come from (shared). Each page's groups, in order: the heading, the button's shorter name, and which projects it has, by the website's catalogue categories (categories), by name (projects), or whatever no group or page has (rest). areas: the page's row for each \"area: <name>\" label under New things, in order; an issue is on every page that has one of its areas. extra: projects that aren't in the catalogue, with the category to show them under. names: what each repository is called when the catalogue doesn't say, in the order they're shown without it (repositories not listed come after, by name). skip: repositories left off. done_days: how long a closed issue stays under Finished. kinds: labels that say what kind of issue it is, with the name to tick and the tag beside an issue.",
   "org": "togetherings-org",
   "title": "Plans and ideas",
   "maker": "Togetherings",
   "site": "https://faya.games/",
-  "url": "https://faya.games/plans/",
   "done_days": 60,
   "skip": [".github"],
-  "groups": [
-    {"id": "lesson", "name": "Lessons", "categories": ["lesson"]},
-    {"id": "game", "name": "Games", "categories": ["game"]},
-    {"id": "tool", "name": "Tools and more", "button": "Tools", "categories": ["tool", "make"], "rest": true},
-    {"id": "new", "name": "New things", "button": "New"}
-  ],
-  "extra": {
-    "togetherings-org.github.io": {"category": "tool", "name": "The Faya Games website", "icon": "https://faya.games/brand/faya-games.svg"}
+  "pages": {
+    "faya-games": {
+      "url": "https://faya.games/plans/",
+      "shared": "https://faya.games/shared.json",
+      "colors": "teal",
+      "about": "What's in progress, what's planned, and ideas for Togetherings' games and tools.",
+      "intro": "What's in progress, what's planned, and ideas for every game and tool.",
+      "other": {"page": "faya-spot", "text": "Faya Spot and its projects have", "link": "their own plans page"},
+      "groups": [
+        {"id": "lesson", "name": "Lessons", "categories": ["lesson"]},
+        {"id": "game", "name": "Games", "categories": ["game"]},
+        {"id": "tool", "name": "Tools and more", "button": "Tools", "categories": ["tool", "make"], "rest": true},
+        {"id": "new", "name": "New things", "button": "New"}
+      ],
+      "areas": {
+        "games": "New games",
+        "lessons": "New lessons",
+        "all games": "For every game",
+        "organization": "How we work"
+      },
+      "extra": {
+        "togetherings-org.github.io": {"category": "tool", "name": "The Faya Games website", "icon": "https://faya.games/brand/faya-games.svg"}
+      }
+    },
+    "faya-spot": {
+      "url": "https://faya.spot/site/plans/",
+      "shared": "https://faya.spot/site/shared.json",
+      "colors": "sun",
+      "about": "What's in progress, what's planned, and ideas for Faya Spot and its projects.",
+      "intro": "What's in progress, what's planned, and ideas for Faya Spot and its projects.",
+      "other": {"page": "faya-games", "text": "The games and lessons have", "link": "their own plans page"},
+      "groups": [
+        {"id": "box", "name": "Faya Spot", "projects": ["faya-spot", "faya-spot-app", "front-desk", "collections", "offline-downloads",
+                                                         "offline-android-apps", "offline-linux-packages"]},
+        {"id": "server", "name": "For other servers too", "button": "Other servers",
+         "projects": ["kolibri-dark-theme", "calibre-web", "bentopdf-offline"]},
+        {"id": "new", "name": "New things", "button": "New"}
+      ],
+      "areas": {
+        "server": "On the box",
+        "organization": "How we work"
+      },
+      "extra": {
+        "faya-spot": {"icon": "/site/icons/faya-mascot.svg"},
+        "faya-spot-app": {"icon": "/site/icons/faya-mascot.svg"},
+        "front-desk": {"icon": "/site/icons/front-desk-logo.svg"},
+        "collections": {"icon": "/site/icons/collections.svg"},
+        "offline-downloads": {"icon": "/site/icons/front-desk-downloads.svg"},
+        "kolibri-dark-theme": {"icon": "/site/icons/kolibri-dark-theme.svg"},
+        "calibre-web": {"icon": "/site/icons/calibre-web.png"},
+        "bentopdf-offline": {"icon": "/site/icons/bentopdf-offline.svg"}
+      }
+    }
   },
   "kinds": {
     "bug": {"name": "Bugs", "tag": "Bug"},
@@ -22,13 +66,6 @@
     "translation": {"name": "Translation", "tag": "Translation"},
     "documentation": {"name": "Documentation", "tag": "Documentation"},
     "help wanted": {"name": "Help wanted", "tag": "Help wanted"}
-  },
-  "areas": {
-    "games": "New games",
-    "lessons": "New lessons",
-    "all games": "For every game",
-    "server": "On the server",
-    "organization": "How we work"
   },
   "parts": {
     "edugame-hub": [
@@ -56,6 +93,7 @@
     "calibre-web": "Calibre-Web with Talking Pages",
     "timetables": "Faya Timetables",
     "faya-spot": "Faya Spot",
+    "faya-spot-app": "The Faya Spot app",
     "front-desk": "Front Desk",
     "bentopdf-offline": "BentoPDF offline",
     "collections": "Collections",

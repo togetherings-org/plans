@@ -205,7 +205,10 @@
 
   // A link to a project (/plans/#lit) opens its row.
   function linked() {
-    var row = location.hash.length > 1 && document.getElementById(location.hash.slice(1));
+    var id = location.hash.slice(1), row = id && document.getElementById(id);
+    // A project that moved to the other website's page: old links still find it.
+    var main = document.getElementById("main"), moved = (main.getAttribute("data-elsewhere") || "").split(" ");
+    if (id && !row && moved.indexOf(id) >= 0) return location.replace(main.getAttribute("data-other") + "#" + id);
     if (!row || rows.indexOf(row) < 0) return;
     if (row.hidden) showEverything();
     row.open = true;

@@ -26,7 +26,9 @@ jobs:
       - name: Build from GitHub
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: python tools/build_roadmap.py -o _site
+        run: |
+          python tools/build_roadmap.py -o _site/faya-games
+          python tools/build_roadmap.py --page faya-spot -o _site/faya-spot
 
   # The name the "Protect main" ruleset asks for: it passes only when every job above passed.
   # Add new jobs to "needs".
