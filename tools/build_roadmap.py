@@ -375,7 +375,7 @@ def make_rows(sections, config, catalogue):
     group_of = {c: g["id"] for g in groups for c in g.get("categories", [])}
     named = {p: g["id"] for g in groups for p in g.get("projects", [])}
     fallback = next((g["id"] for g in groups if g.get("rest")), None)
-    places = {key: n for n, key in enumerate(list(named) + list(catalogue) + list(extra))}
+    places = {key: n for n, key in enumerate(dict.fromkeys(list(named) + list(catalogue) + list(extra)))}
     rows = {g["id"]: [] for g in groups}
     for s in sections:
         if s["repo"] == NEW:
@@ -611,7 +611,7 @@ def render(sections, config, now, goatcounter=None, shared=None, catalogue=None)
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>%(title)s, %(maker)s</title>
+<title>%(title)s, %(name)s</title>
 <meta name="description" content="%(about)s">
 <link rel="canonical" href="%(url)s">
 %(head)s<link rel="stylesheet" href="roadmap.css">
@@ -639,7 +639,7 @@ def render(sections, config, now, goatcounter=None, shared=None, catalogue=None)
        # Old links to a project that moved to the other page go on to it (roadmap.js).
        "elsewhere": ' data-elsewhere="%s" data-other="%s"' % (esc(" ".join(config["elsewhere"])), esc(config["other_url"]))
                     if config["elsewhere"] else "",
-       "title": esc(config["title"]), "maker": esc(config["maker"]), "url": esc(config["url"]),
+       "title": esc(config["title"]), "name": esc(config["name"]), "maker": esc(config["maker"]), "url": esc(config["url"]),
        "head": head, "menu": menu, "footer": footer, "back": back, "idea": esc(idea_url), "controls": controls,
        "started": _now(groups), "body": body,
        "date": "%d %s" % (now.day, now.strftime("%B %Y")), "nothing": nothing}

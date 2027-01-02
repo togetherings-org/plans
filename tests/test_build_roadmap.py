@@ -293,10 +293,19 @@ class TwoPagesTest(unittest.TestCase):
         self.assertIn('<a href="https://faya.spot/site/plans/">', self.pages["faya-games"])
         self.assertIn('<a href="https://faya.games/plans/">', self.pages["faya-spot"])
         self.assertIn('<html lang="en" class="sun">', self.pages["faya-spot"])
+        self.assertIn("<title>Plans and ideas, Faya Spot</title>", self.pages["faya-spot"])
         self.assertIn('<link rel="canonical" href="https://faya.spot/site/plans/">', self.pages["faya-spot"])
         # Old links to a project that has moved (roadmap.js).
         self.assertRegex(self.pages["faya-games"], r'data-elsewhere="faya-spot [^"]*bentopdf-offline" data-other="https://faya.spot/site/plans/"')
         self.assertNotIn("data-elsewhere", self.pages["faya-spot"])
+
+    def test_projects_are_in_the_order_of_roadmap_json(self):
+        """Also with one that has no icon, like Offline Android apps."""
+        config = build_roadmap.page_config(self.config, "faya-spot")
+        wanted = [p for g in config["groups"] for p in g.get("projects", [])]
+        sections = [{"repo": p, "name": p, "url": "", "status": None, "stages": {"ideas": []}} for p in sorted(wanted)]
+        rows = build_roadmap.make_rows(sections, config, {})
+        self.assertEqual([r["id"] for _, group in rows for r in group], wanted)
 
     def test_the_second_page_reads_only_what_it_shows(self):
         self.assertEqual(sorted(self.reads["faya-games"][0]), ["faya-spot", "front-desk", "lit", "plans"])
