@@ -225,8 +225,8 @@ def _issue(number, title, *labels, **more):
                  "html_url": "https://github.com/togetherings-org/x/issues/%d" % number, "updated_at": "2026-12-10T10:00:00Z"}, **more)
 
 
-class TwoPagesTest(unittest.TestCase):
-    """One page for Faya Games and one for Faya Spot, from the same issues."""
+class PagesTest(unittest.TestCase):
+    """One page for Faya Games, one for Faya Spot, and one with everything for Togetherings, from the same issues."""
 
     class Source:
         issues_of = {
@@ -272,14 +272,21 @@ class TwoPagesTest(unittest.TestCase):
                             "An area nobody knows", "Books") if ">%s</a>" % t in text]
 
     def test_each_page_has_its_own(self):
-        self.assertEqual(self.titles("faya-games"), ["A lesson", "A game", "Public demos", "Our labels", "No area",
-                                                     "An area nobody knows", "Books"])
-        self.assertEqual(self.titles("faya-spot"), ["A step", "A tile", "A solar kit", "Public demos", "Our labels", "No area",
-                                                    "An area nobody knows", "Books"])
+        self.assertEqual(self.titles("faya-games"), ["A lesson", "A game", "Public demos", "No area", "An area nobody knows",
+                                                     "Books"])
+        self.assertEqual(self.titles("faya-spot"), ["A step", "A tile", "A solar kit", "Public demos", "No area", "An area nobody knows",
+                                                    "Books"])
+        self.assertEqual(self.titles("togetherings"), ["A lesson", "A step", "A tile", "A game", "A solar kit", "Public demos",
+                                                       "Our labels", "No area", "An area nobody knows", "Books"])
 
-    def test_every_issue_is_on_a_page(self):
-        found = {i for _, issues in self.reads.values() for i in issues}
-        self.assertEqual(len(found), sum(len(v) for v in self.Source.issues_of.values()))
+    def test_togetherings_page_has_every_issue_once(self):
+        self.assertEqual(len(self.reads["togetherings"][1]), sum(len(v) for v in self.Source.issues_of.values()))
+        for title in self.titles("togetherings"):
+            self.assertEqual(self.pages["togetherings"].count(">%s</a>" % title), 1, title)
+        self.assertEqual(self.titles("togetherings", "new-organization"), ["Our labels"])
+        # Another website's pictures come from there.
+        self.assertEqual(build_roadmap.page_config(self.config, "togetherings")["extra"]["front-desk"]["icon"],
+                         "https://faya.spot/site/icons/front-desk-logo.svg")
 
     def test_an_issue_with_several_areas_is_in_one_row_of_each_page(self):
         self.assertEqual(self.titles("faya-games", "new-all-games"), ["Public demos"])
@@ -287,20 +294,34 @@ class TwoPagesTest(unittest.TestCase):
         self.assertEqual(self.titles("faya-spot", "new-server"), ["A solar kit", "Public demos", "Books"])
         for page in self.pages.values():
             self.assertEqual(page.count(">Books</a>"), 1)
-            self.assertNotIn('id="new-server"' if page is self.pages["faya-games"] else 'id="new-games"', page)
+        self.assertNotIn('id="new-server"', self.pages["faya-games"])
+        self.assertNotIn('id="new-games"', self.pages["faya-spot"])
 
     def test_the_pages_link_to_each_other(self):
-        self.assertIn('<a href="https://faya.spot/site/plans/">', self.pages["faya-games"])
-        self.assertIn('<a href="https://faya.games/plans/">', self.pages["faya-spot"])
+        for page, text in self.pages.items():
+            for other, address in (("faya-games", "https://faya.games/plans/"), ("faya-spot", "https://faya.spot/site/plans/"),
+                                   ("togetherings", "https://togetherings.org/plans/")):
+                self.assertEqual('<a href="%s">' % address in text, page != other, (page, other))
         self.assertIn('<html lang="en" class="sun">', self.pages["faya-spot"])
+        self.assertIn("<title>Plans and ideas, Faya Spot</title>", self.pages["faya-spot"])
         self.assertIn('<link rel="canonical" href="https://faya.spot/site/plans/">', self.pages["faya-spot"])
         # Old links to a project that has moved (roadmap.js).
-        self.assertRegex(self.pages["faya-games"], r'data-elsewhere="faya-spot [^"]*bentopdf-offline" data-other="https://faya.spot/site/plans/"')
-        self.assertNotIn("data-elsewhere", self.pages["faya-spot"])
+        self.assertRegex(self.pages["faya-games"], r'data-elsewhere="faya-spot=https://faya\.spot/site/plans/ [^"]*bentopdf-offline=https://faya\.spot/site/plans/ '
+                         r'togetherings\.org=https://togetherings\.org/plans/"')
+        self.assertNotIn("data-elsewhere", self.pages["togetherings"])
 
-    def test_the_second_page_reads_only_what_it_shows(self):
+    def test_projects_are_in_the_order_of_roadmap_json(self):
+        """Also with one that has no icon, like Offline Android apps."""
+        config = build_roadmap.page_config(self.config, "faya-spot")
+        wanted = [p for g in config["groups"] for p in g.get("projects", [])]
+        sections = [{"repo": p, "name": p, "url": "", "status": None, "stages": {"ideas": []}} for p in sorted(wanted)]
+        rows = build_roadmap.make_rows(sections, config, {})
+        self.assertEqual([r["id"] for _, group in rows for r in group], wanted)
+
+    def test_faya_spots_page_reads_only_what_it_shows(self):
         self.assertEqual(sorted(self.reads["faya-games"][0]), ["faya-spot", "front-desk", "lit", "plans"])
         self.assertEqual(sorted(self.reads["faya-spot"][0]), ["faya-spot", "front-desk", "plans"])
+        self.assertEqual(sorted(self.reads["togetherings"][0]), ["faya-spot", "front-desk", "lit", "plans"])
 
     def test_projects_have_icons_and_no_pictures_from_the_other_website(self):
         page = self.pages["faya-spot"]
@@ -360,7 +381,7 @@ class SharedPartsTest(unittest.TestCase):
         self.assertLess(page.index("/site.css"), page.index("roadmap.css"))
         self.assertNotIn("All the games", page)
         self.assertNotIn("goatcounter", page)             # the website's parts count the visits: never twice
-        self.assertIn('<html lang="en" class="teal">', page)
+        self.assertIn('<html lang="en" class="plum">', page)
 
     def test_the_page_is_made_without_them(self):
         config = {"shared": "https://example.org/shared.json"}

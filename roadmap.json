@@ -1,5 +1,5 @@
 {
-  "_about": "Settings for the roadmap pages (tools/build_roadmap.py). pages: one for each website, with its address, its words, its colors (a class in roadmap.css), and where its menu and footer come from (shared). Each page's groups, in order: the heading, the button's shorter name, and which projects it has, by the website's catalogue categories (categories), by name (projects), or whatever no group or page has (rest). areas: the page's row for each \"area: <name>\" label under New things, in order; an issue is on every page that has one of its areas. extra: projects that aren't in the catalogue, with the category to show them under. names: what each repository is called when the catalogue doesn't say, in the order they're shown without it (repositories not listed come after, by name). skip: repositories left off. done_days: how long a closed issue stays under Finished. kinds: labels that say what kind of issue it is, with the name to tick and the tag beside an issue.",
+  "_about": "Settings for the roadmap pages (tools/build_roadmap.py). pages: one for each website, with its name, its address, its words, its colors (a class in roadmap.css), and where its menu and footer come from (shared). Each page's groups, in order: the heading, the button's shorter name, and which projects it has, by the website's catalogue categories (categories), by name (projects), or whatever no group or page has (rest). A page with everything has every project and issue, its groups can take another page's projects (page), and it has the other pages' extra too. other: a sentence that links to the other pages, {page:words}. areas: the page's row for each \"area: <name>\" label under New things, in order; an issue is on every page that has one of its areas. extra: projects that aren't in the catalogue, with the category to show them under. names: what each repository is called when the catalogue doesn't say, in the order they're shown without it (repositories not listed come after, by name). skip: repositories left off. done_days: how long a closed issue stays under Finished. kinds: labels that say what kind of issue it is, with the name to tick and the tag beside an issue.",
   "org": "togetherings-org",
   "title": "Plans and ideas",
   "maker": "Togetherings",
@@ -8,12 +8,13 @@
   "skip": [".github"],
   "pages": {
     "faya-games": {
+      "name": "Faya Games",
       "url": "https://faya.games/plans/",
       "shared": "https://faya.games/shared.json",
-      "colors": "teal",
+      "colors": "plum",
       "about": "What's in progress, what's planned, and ideas for Togetherings' games and tools.",
       "intro": "What's in progress, what's planned, and ideas for every game and tool.",
-      "other": {"page": "faya-spot", "text": "Faya Spot and its projects have", "link": "their own plans page"},
+      "other": "{faya-spot:Faya Spot has its own plans}, and {togetherings:everything we make} is on one page too.",
       "groups": [
         {"id": "lesson", "name": "Lessons", "categories": ["lesson"]},
         {"id": "game", "name": "Games", "categories": ["game"]},
@@ -23,20 +24,20 @@
       "areas": {
         "games": "New games",
         "lessons": "New lessons",
-        "all games": "For every game",
-        "organization": "How we work"
+        "all games": "For every game"
       },
       "extra": {
         "togetherings-org.github.io": {"category": "tool", "name": "The Faya Games website", "icon": "https://faya.games/brand/faya-games.svg"}
       }
     },
     "faya-spot": {
+      "name": "Faya Spot",
       "url": "https://faya.spot/site/plans/",
       "shared": "https://faya.spot/site/shared.json",
       "colors": "sun",
       "about": "What's in progress, what's planned, and ideas for Faya Spot and its projects.",
       "intro": "What's in progress, what's planned, and ideas for Faya Spot and its projects.",
-      "other": {"page": "faya-games", "text": "The games and lessons have", "link": "their own plans page"},
+      "other": "{faya-games:The games and lessons have their own plans}, and {togetherings:everything we make} is on one page too.",
       "groups": [
         {"id": "box", "name": "Faya Spot", "projects": ["faya-spot", "faya-spot-app", "front-desk", "collections", "offline-downloads",
                                                          "offline-android-apps", "offline-linux-packages"]},
@@ -45,8 +46,7 @@
         {"id": "new", "name": "New things", "button": "New"}
       ],
       "areas": {
-        "server": "On the box",
-        "organization": "How we work"
+        "server": "On the box"
       },
       "extra": {
         "faya-spot": {"icon": "/site/icons/faya-mascot.svg"},
@@ -57,6 +57,34 @@
         "kolibri-dark-theme": {"icon": "/site/icons/kolibri-dark-theme.svg"},
         "calibre-web": {"icon": "/site/icons/calibre-web.png"},
         "bentopdf-offline": {"icon": "/site/icons/bentopdf-offline.svg"}
+      }
+    },
+    "togetherings": {
+      "everything": true,
+      "name": "Togetherings",
+      "url": "https://togetherings.org/plans/",
+      "shared": "https://togetherings.org/shared.json",
+      "colors": "teal",
+      "about": "What's in progress, what's planned, and ideas for everything Togetherings makes: Faya Games, Faya Spot, and how we work.",
+      "intro": "What's in progress, what's planned, and ideas for everything we make.",
+      "other": "{faya-games:Faya Games} and {faya-spot:Faya Spot} also have pages with only their own.",
+      "groups": [
+        {"id": "lesson", "name": "Lessons", "categories": ["lesson"]},
+        {"id": "game", "name": "Games", "categories": ["game"]},
+        {"id": "tool", "name": "Tools and more", "button": "Tools", "categories": ["tool", "make"], "rest": true},
+        {"id": "spot", "name": "Faya Spot, and other servers", "button": "Faya Spot", "page": "faya-spot"},
+        {"id": "ours", "name": "Our website", "button": "Website", "projects": ["togetherings.org"]},
+        {"id": "new", "name": "New things", "button": "New"}
+      ],
+      "areas": {
+        "games": "New games",
+        "lessons": "New lessons",
+        "all games": "For every game",
+        "server": "On the box",
+        "organization": "How we work"
+      },
+      "extra": {
+        "togetherings.org": {"icon": "https://togetherings.org/images/togetherings.svg"}
       }
     }
   },
@@ -90,6 +118,7 @@
     "edugame-hub": "Edugame Hub",
     "edugame-template": "Edugame Template",
     "togetherings-org.github.io": "The Faya Games website",
+    "togetherings.org": "The Togetherings website",
     "calibre-web": "Calibre-Web with Talking Pages",
     "timetables": "Faya Timetables",
     "faya-spot": "Faya Spot",

@@ -1,7 +1,7 @@
 # Notes for working on this repository
 
 - This is where all planning for togetherings-org lives (README.md says what goes where). **Issues are the source**:
-  the roadmap pages (faya.games/plans/ and faya.spot/site/plans/) are made from them, and there's no project board.
+  the roadmap pages (faya.games/plans/, faya.spot/site/plans/, and togetherings.org/plans/) are made from them, and there's no project board.
 - **Keeping the issues up to date is part of every piece of work**, in any repository: when a pull request starts or
   finishes something, move its issue on (`idea` -> `planned` -> `in progress`, then close it when it's merged), and
   update that game's `status` issue ("<name>: current progress") by editing its description, not by adding comments.
@@ -17,7 +17,7 @@
   `translation`. In edugame-hub only, `wiki-blaze` and `smoke-signals` say which of its games an issue is about (each
   is its own row on the roadmap page: `parts` in roadmap.json). This repository also has `area: ...` labels
   (`games`, `lessons`, `all games`, `server`, `organization`; README.md), which say whether an issue is on Faya Games' page,
-  Faya Spot's, or both: give every new issue here one, or one for each when it belongs to both, and add a new area only with
+  Faya Spot's, both, or only Togetherings', which has everything: give every new issue here one, or one for each when it belongs to both, and add a new area only with
   the owner. A new project for Faya Spot goes in `pages` in roadmap.json. When an idea is part of another, make it a sub-issue (REST: `POST
   .../issues/<parent>/sub_issues` with the child's `id`, not its number). Never add other labels without the owner.
 - An issue's stage comes only from its labels (`idea`, `planned`, `in progress`) and whether it's closed.

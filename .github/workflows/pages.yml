@@ -1,6 +1,7 @@
 # Builds the roadmap page from the issues of every togetherings-org repository and publishes it at
-# https://faya.games/plans/. Then it tells the faya-spot repository, which builds and publishes the page for Faya Spot with its
-# website (https://faya.spot/site/plans/), with tools/build_roadmap.py from here.
+# https://faya.games/plans/. Then it tells the faya-spot and togetherings.org repositories, which build and publish the page for
+# Faya Spot (https://faya.spot/site/plans/) and the one with everything (https://togetherings.org/plans/) with their websites, with
+# tools/build_roadmap.py from here.
 #
 # It runs:
 #   * when something is merged into main here;
@@ -89,9 +90,9 @@ jobs:
       - id: deployment
         uses: actions/deploy-pages@v5
 
-  # Uses the organization's "Togetherings plans" app (README.md). Without its settings, Faya Spot's page is still built once a day.
+  # Uses the organization's "Togetherings plans" app (README.md). Without its settings, those pages are still built once a day.
   tell:
-    name: Build Faya Spot's page again
+    name: Build the other websites' pages again
     needs: build
     runs-on: ubuntu-latest
     steps:
@@ -102,12 +103,12 @@ jobs:
           KEY: ${{ secrets.PLANS_APP_PRIVATE_KEY }}
         run: |
           if [ -z "$CLIENT_ID" ] || [ -z "$KEY" ]; then
-            echo "::notice::Faya Spot's plans page wasn't told: the organization needs the PLANS_APP_CLIENT_ID variable and the PLANS_APP_PRIVATE_KEY secret (see README.md)."
+            echo "::notice::The other websites' plans pages weren't told: the organization needs the PLANS_APP_CLIENT_ID variable and the PLANS_APP_PRIVATE_KEY secret (see README.md)."
             echo "ok=false" >> "$GITHUB_OUTPUT"
           else
             echo "ok=true" >> "$GITHUB_OUTPUT"
           fi
-      - name: Make a token for the faya-spot repository
+      - name: Make a token for those repositories
         id: token
         if: steps.ready.outputs.ok == 'true'
         uses: actions/create-github-app-token@v3.5.0
@@ -115,10 +116,17 @@ jobs:
           client-id: ${{ vars.PLANS_APP_CLIENT_ID }}
           private-key: ${{ secrets.PLANS_APP_PRIVATE_KEY }}
           owner: togetherings-org
-          repositories: faya-spot
+          repositories: |
+            faya-spot
+            togetherings.org
           permission-contents: write
-      - name: Tell the faya-spot repository
+      - name: Tell them
         if: steps.ready.outputs.ok == 'true'
         env:
           GH_TOKEN: ${{ steps.token.outputs.token }}
-        run: gh api repos/togetherings-org/faya-spot/dispatches -f event_type=plans-changed
+        run: |
+          wrong=0
+          for repo in faya-spot togetherings.org; do
+            gh api "repos/togetherings-org/$repo/dispatches" -f event_type=plans-changed || wrong=1
+          done
+          exit $wrong
