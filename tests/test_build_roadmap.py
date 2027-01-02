@@ -29,7 +29,7 @@ class RoadmapTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         with open(os.path.join(ROOT, "roadmap.json"), encoding="utf-8") as f:
-            cls.config = json.load(f)
+            cls.config = build_roadmap.page_config(json.load(f))
         cls.out = tempfile.mkdtemp()
         source = build_roadmap.LocalSource(os.path.join(ROOT, "tests", "fixtures", "issues.json"))
         cls.catalogue = build_roadmap.read_catalogue(cls.config, lambda url: json.dumps(CATALOGUE))
@@ -220,12 +220,100 @@ class RoadmapTest(unittest.TestCase):
         self.assertIsNone(build_roadmap._next_link(""))
 
 
+def _issue(number, title, *labels, **more):
+    return dict({"number": number, "title": title, "state": "open", "labels": [{"name": l} for l in labels],
+                 "html_url": "https://github.com/togetherings-org/x/issues/%d" % number, "updated_at": "2026-12-10T10:00:00Z"}, **more)
+
+
+class TwoPagesTest(unittest.TestCase):
+    """One page for Faya Games and one for Faya Spot, from the same issues."""
+
+    class Source:
+        issues_of = {
+            "lit": [_issue(1, "A lesson")],
+            "faya-spot": [_issue(2, "A step")],
+            "front-desk": [_issue(3, "A tile")],
+            "plans": [_issue(10, "A game", "area: games"), _issue(11, "A solar kit", "area: server"),
+                      _issue(12, "Public demos", "area: server", "area: all games"), _issue(13, "Our labels", "area: organization"),
+                      _issue(14, "No area"), _issue(15, "An area nobody knows", "area: music"),
+                      _issue(16, "Books", "area: server", "area: lessons", "area: all games")]}
+
+        def __init__(self):
+            self.read = []
+
+        def repos(self):
+            return [{"name": n} for n in self.issues_of]
+
+        def issues(self, repo):
+            self.read.append(repo)
+            return self.issues_of[repo]
+
+        def releases(self, repo):
+            return []
+
+    @classmethod
+    def setUpClass(cls):
+        with open(os.path.join(ROOT, "roadmap.json"), encoding="utf-8") as f:
+            cls.config = json.load(f)
+        cls.pages, cls.reads = {}, {}
+        for name in cls.config["pages"]:
+            out, source = tempfile.mkdtemp(), cls.Source()
+            build_roadmap.build(out, source, build_roadmap.page_config(cls.config, name), now=NOW, catalogue={})
+            with open(os.path.join(out, "index.html"), encoding="utf-8") as f:
+                cls.pages[name] = f.read()
+            with open(os.path.join(out, "search.json"), encoding="utf-8") as f:
+                cls.reads[name] = source.read, sorted(json.load(f))
+
+    def titles(self, page, row=None):
+        text = self.pages[page]
+        if row:
+            text = text.split('id="%s"' % row)[1].split("</details>")[0]
+        return [t for t in ("A lesson", "A step", "A tile", "A game", "A solar kit", "Public demos", "Our labels", "No area",
+                            "An area nobody knows", "Books") if ">%s</a>" % t in text]
+
+    def test_each_page_has_its_own(self):
+        self.assertEqual(self.titles("faya-games"), ["A lesson", "A game", "Public demos", "Our labels", "No area",
+                                                     "An area nobody knows", "Books"])
+        self.assertEqual(self.titles("faya-spot"), ["A step", "A tile", "A solar kit", "Public demos", "Our labels", "No area",
+                                                    "An area nobody knows", "Books"])
+
+    def test_every_issue_is_on_a_page(self):
+        found = {i for _, issues in self.reads.values() for i in issues}
+        self.assertEqual(len(found), sum(len(v) for v in self.Source.issues_of.values()))
+
+    def test_an_issue_with_several_areas_is_in_one_row_of_each_page(self):
+        self.assertEqual(self.titles("faya-games", "new-all-games"), ["Public demos"])
+        self.assertEqual(self.titles("faya-games", "new-lessons"), ["Books"])
+        self.assertEqual(self.titles("faya-spot", "new-server"), ["A solar kit", "Public demos", "Books"])
+        for page in self.pages.values():
+            self.assertEqual(page.count(">Books</a>"), 1)
+            self.assertNotIn('id="new-server"' if page is self.pages["faya-games"] else 'id="new-games"', page)
+
+    def test_the_pages_link_to_each_other(self):
+        self.assertIn('<a href="https://faya.spot/site/plans/">', self.pages["faya-games"])
+        self.assertIn('<a href="https://faya.games/plans/">', self.pages["faya-spot"])
+        self.assertIn('<html lang="en" class="sun">', self.pages["faya-spot"])
+        self.assertIn('<link rel="canonical" href="https://faya.spot/site/plans/">', self.pages["faya-spot"])
+        # Old links to a project that has moved (roadmap.js).
+        self.assertRegex(self.pages["faya-games"], r'data-elsewhere="faya-spot [^"]*bentopdf-offline" data-other="https://faya.spot/site/plans/"')
+        self.assertNotIn("data-elsewhere", self.pages["faya-spot"])
+
+    def test_the_second_page_reads_only_what_it_shows(self):
+        self.assertEqual(sorted(self.reads["faya-games"][0]), ["faya-spot", "front-desk", "lit", "plans"])
+        self.assertEqual(sorted(self.reads["faya-spot"][0]), ["faya-spot", "front-desk", "plans"])
+
+    def test_projects_have_icons_and_no_pictures_from_the_other_website(self):
+        page = self.pages["faya-spot"]
+        self.assertIn('<img src="/site/icons/faya-mascot.svg"', page)
+        self.assertNotIn('src="https://', page)
+
+
 class VisitCountingTest(unittest.TestCase):
     """GoatCounter's script and the footer's link to the visit numbers, only when a code is set."""
 
     def build(self, goatcounter):
         with open(os.path.join(ROOT, "roadmap.json"), encoding="utf-8") as f:
-            config = json.load(f)
+            config = build_roadmap.page_config(json.load(f))
         out = tempfile.mkdtemp()
         source = build_roadmap.LocalSource(os.path.join(ROOT, "tests", "fixtures", "issues.json"))
         build_roadmap.build(out, source, config, now=NOW, goatcounter=goatcounter)
@@ -262,7 +350,7 @@ class SharedPartsTest(unittest.TestCase):
 
     def test_the_page_uses_them(self):
         with open(os.path.join(ROOT, "roadmap.json"), encoding="utf-8") as f:
-            config = json.load(f)
+            config = build_roadmap.page_config(json.load(f))
         asked = []
         shared = build_roadmap.shared_parts(config, lambda url: asked.append(url) or json.dumps({"plans": self.PARTS}))
         self.assertEqual(asked, ["https://faya.games/shared.json"])
@@ -275,7 +363,7 @@ class SharedPartsTest(unittest.TestCase):
         self.assertIn('<html lang="en" class="teal">', page)
 
     def test_the_page_is_made_without_them(self):
-        config = {"site": "https://example.org/"}
+        config = {"shared": "https://example.org/shared.json"}
 
         def down(url):
             raise OSError("down")

@@ -1,5 +1,6 @@
-"""Build the roadmap page (faya.games/plans/) from the issues of every togetherings-org repository.
+"""Build a roadmap page from the issues of every togetherings-org repository: faya.games/plans/, or faya.spot/site/plans/.
 
+    python tools/build_roadmap.py -o _site --page faya-spot      the page for Faya Spot (without --page, for Faya Games)
     python tools/build_roadmap.py -o _site                       read the issues on GitHub (GITHUB_TOKEN if set)
     python tools/build_roadmap.py -o _site --from FILE.json      read them from a file, for tests
 
@@ -15,6 +16,10 @@ Each open issue goes under one stage, decided by its labels (see README.md):
   box at the top of its project's row. README.md says what goes in these issues, and check_status() finds the ones that
   don't keep to it (--problems FILE writes the list, for the Pages workflow).
 - Labels that say what kind of issue it is (`kinds` in roadmap.json: bugs, accessibility ...) show as tags beside it.
+
+There's one page for each website (`pages` in roadmap.json), and every issue is on at least one: a project is on the page that names
+it, or else on the first page, and one of the plans repository's own issues is on every page that has one of its areas (or on
+both, when it has none). Each page links to the other.
 
 Which group a project is in, its name, its icon, and the order come from the website's catalogue (its catalogue.json, by
 address). `groups` in roadmap.json names the groups and says which of the catalogue's categories each has, and `extra` has
@@ -147,11 +152,46 @@ def stage_of(issue, now, done_days):
     return "ideas"
 
 
-def collect(source, config, now):
-    """Every repository with something to show, in the page's order, each with its issues by stage."""
+def page_config(config, page=None):
+    """The settings for one page: everything in roadmap.json, with that page's own on top. ``elsewhere`` has the projects that
+    another page has, each with that page's address."""
+    pages = config["pages"]
+    page = page or next(iter(pages))
+    out = dict(config, **pages[page])
+    out["page"], out["first"] = page, page == next(iter(pages))
+    out["projects"] = [p for g in out["groups"] for p in g.get("projects", [])]
+    out["elsewhere"] = {p: other["url"] for name, other in pages.items() if name != page
+                        for g in other["groups"] for p in g.get("projects", [])}
+    out["other_url"] = pages[out["other"]["page"]]["url"]
+    return out
+
+
+def on_page(sections, config):
+    """What one page shows of collect()'s sections: its own projects, and the new things in its areas."""
+    known = {a for p in config["pages"].values() for a in p["areas"]}
+    out = []
+    for s in sections:
+        if s["repo"] == NEW:
+            stages = {k: [i for i in items if _on_page(i["areas"], config, known)] for k, items in s["stages"].items()}
+            if any(stages.values()):
+                out.append(dict(s, stages=stages))
+        elif s["repo"] in config["projects"] if not config["first"] else s["repo"] not in config["elsewhere"]:
+            out.append(s)
+    return out
+
+
+def _on_page(areas, config, known):
+    """Whether an issue's areas put it on this page. One with no area that a page knows is on both."""
+    areas = [a for a in areas if a in known]
+    return not areas or any(a in config["areas"] for a in areas)
+
+
+def collect(source, config, now, only=None):
+    """Every repository with something to show, in the page's order, each with its issues by stage. ``only``: the names of the
+    repositories to read, when a page doesn't need the others."""
     names, skip = config.get("names", {}), set(config.get("skip", []))
     order = list(names)
-    repos = sorted((r for r in source.repos() if r["name"] not in skip),
+    repos = sorted((r for r in source.repos() if r["name"] not in skip and (only is None or r["name"] in only)),
                    key=lambda r: (order.index(r["name"]) if r["name"] in order else len(order), r["name"].lower()))
     parts = config.get("parts", {})
     sections = []
@@ -221,7 +261,7 @@ def _section(key, name, url, issues, now, config, repo):
         stages[stage].append({
             "number": issue["number"], "title": issue["title"], "url": issue["html_url"],
             "id": "%s#%d" % (repo, issue["number"]), "words": words_of(issue.get("body")),
-            "area": areas[0] if areas else None, "parent": _parent(issue, config["org"], repo),
+            "areas": areas, "parent": _parent(issue, config["org"], repo),
             "kinds": [k for k in config.get("kinds", {}) if k in labels],
             "updated": issue.get("updated_at"), "closed": issue.get("closed_at"),
         })
@@ -333,15 +373,16 @@ def make_rows(sections, config, catalogue):
     """[(group, [row])]: the page's groups in roadmap.json's order, each with a row for every project (or area)."""
     groups, extra = config["groups"], config.get("extra", {})
     group_of = {c: g["id"] for g in groups for c in g.get("categories", [])}
-    fallback = next(g["id"] for g in groups if g.get("rest"))
-    places = {key: n for n, key in enumerate(list(catalogue) + list(extra))}
+    named = {p: g["id"] for g in groups for p in g.get("projects", [])}
+    fallback = next((g["id"] for g in groups if g.get("rest")), None)
+    places = {key: n for n, key in enumerate(list(named) + list(catalogue) + list(extra))}
     rows = {g["id"]: [] for g in groups}
     for s in sections:
         if s["repo"] == NEW:
             rows["new"] += _area_rows(s, config)
             continue
-        entry = catalogue.get(s["repo"]) or extra.get(s["repo"]) or {}
-        rows[group_of.get(entry.get("category"), fallback)].append(
+        entry = dict(catalogue.get(s["repo"], {}), **extra.get(s["repo"], {}))
+        rows[named.get(s["repo"]) or group_of.get(entry.get("category"), fallback)].append(
             {"id": s["repo"], "name": entry.get("name") or s["name"], "icon": entry.get("icon"), "url": s["url"],
              "status": s["status"], "release": s.get("release"), "stages": s["stages"]})
     for group in rows:
@@ -351,12 +392,15 @@ def make_rows(sections, config, catalogue):
 
 
 def _area_rows(section, config):
-    """The rows for new things: one for each area that has something, then what has no area."""
-    areas, found = config.get("areas", {}), [i for v in section["stages"].values() for i in v]
-    keys = list(areas) + sorted({i["area"] for i in found if i["area"] and i["area"] not in areas}) + [None]
+    """The rows for new things: one for each area that has something, then what has no area. An issue with several of the page's
+    areas is in the first one's row."""
+    areas, found = config["areas"], [i for v in section["stages"].values() for i in v]
+    elsewhere = {a for p in config["pages"].values() for a in p["areas"]} - set(areas)
+    keys = list(areas) + sorted({a for i in found for a in i["areas"]} - set(areas) - elsewhere) + [None]
+    place = {(i["number"]): next((k for k in keys if k in i["areas"]), None) for i in found}
     rows = []
     for key in keys:
-        stages = {k: [i for i in v if i["area"] == key] for k, v in section["stages"].items()}
+        stages = {k: [i for i in v if place[i["number"]] == key] for k, v in section["stages"].items()}
         if not any(stages.values()):
             continue
         query = "?q=" + urllib.parse.quote('is:issue label:"%s %s"' % (AREA, key)) if key else ""
@@ -511,6 +555,11 @@ def _fetch(url):
         return r.read().decode("utf-8")
 
 
+def _read(path):
+    with open(path, encoding="utf-8") as f:
+        return f.read()
+
+
 def read_catalogue(config, read=None):
     """The website's catalogue: {id: {"category", "name", "icon"}}, in its order. {} when it can't be read: the page is
     still made, with every project under one heading. ``read`` is for tests: it's given the address, and returns the text."""
@@ -527,7 +576,7 @@ def shared_parts(config, read=None):
     """The website's menu, footer, colours, and visit counter, from its shared.json, so this page has the same ones:
     {"head": ..., "menu": ..., "footer": ...}. {} when they can't be read: the page is still made, with a plain link
     back and its own counter. ``read`` is for tests: it's given the address, and returns the text."""
-    url = config["site"] + "shared.json"
+    url = config["shared"]
     try:
         parts = json.loads((read or _fetch)(url))["plans"]
         return {k: parts[k] for k in ("head", "menu", "footer")}
@@ -547,8 +596,9 @@ def render(sections, config, now, goatcounter=None, shared=None, catalogue=None)
     org = config["org"]
     idea_url = "https://github.com/%s/plans/issues/new/choose" % org
     if not catalogue:            # nothing says which are lessons, games, or tools
-        config = dict(config, groups=[dict(g, name="Games and tools", button="Games and tools") if g.get("rest") else g
-                                      for g in config["groups"]], extra={})
+        if any(g.get("rest") for g in config["groups"]):
+            config = dict(config, groups=[dict(g, name="Games and tools", button="Games and tools") if g.get("rest") else g
+                                          for g in config["groups"]], extra={})
     groups = make_rows(sections, config, catalogue or {})
     # The new things have the plans repository's name, so old links to #plans still work.
     body = "\n".join('<section class="group" data-group="%s"%s><h2>%s</h2><div class="rows">%s</div></section>'
@@ -557,12 +607,12 @@ def render(sections, config, now, goatcounter=None, shared=None, catalogue=None)
     nothing = '<p class="nothing">Nothing is planned yet.</p>' if not sections else ""
     controls = _controls(groups, config) if groups else ""
     return """<!DOCTYPE html>
-<html lang="en" class="teal">
+<html lang="en" class="%(colors)s">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>%(title)s, %(maker)s</title>
-<meta name="description" content="What's in progress, what's planned, and ideas for %(maker)s' games and tools.">
+<meta name="description" content="%(about)s">
 <link rel="canonical" href="%(url)s">
 %(head)s<link rel="stylesheet" href="roadmap.css">
 </head>
@@ -570,10 +620,11 @@ def render(sections, config, now, goatcounter=None, shared=None, catalogue=None)
 <a class="skip" href="#main">Skip to the plans</a>
 %(menu)s<header class="top"><div class="wrap">
 %(back)s<h1>%(title)s</h1>
-<p class="intro">What's in progress, what's planned, and ideas for every game and tool. Have an idea, or found a problem?
+<p class="intro">%(intro)s Have an idea, or found a problem?
 <a href="%(idea)s">Tell us</a>.</p>
+<p class="intro">%(other)s <a href="%(other_url)s">%(other_link)s</a>.</p>
 </div></header>
-<main id="main" class="wrap">
+<main id="main" class="wrap"%(elsewhere)s>
 %(nothing)s%(controls)s
 %(started)s
 <p class="nothing" id="nothing" hidden>Nothing matches. Try fewer words or choices.</p>
@@ -583,16 +634,24 @@ def render(sections, config, now, goatcounter=None, shared=None, catalogue=None)
 %(footer)s<script src="roadmap.js"></script>
 </body>
 </html>
-""" % {"title": esc(config["title"]), "maker": esc(config["maker"]), "url": esc(config["url"]),
+""" % {"colors": esc(config["colors"]), "about": esc(config["about"]), "intro": esc(config["intro"]),
+       "other": esc(config["other"]["text"]), "other_link": esc(config["other"]["link"]), "other_url": esc(config["other_url"]),
+       # Old links to a project that moved to the other page go on to it (roadmap.js).
+       "elsewhere": ' data-elsewhere="%s" data-other="%s"' % (esc(" ".join(config["elsewhere"])), esc(config["other_url"]))
+                    if config["elsewhere"] else "",
+       "title": esc(config["title"]), "maker": esc(config["maker"]), "url": esc(config["url"]),
        "head": head, "menu": menu, "footer": footer, "back": back, "idea": esc(idea_url), "controls": controls,
        "started": _now(groups), "body": body,
        "date": "%d %s" % (now.day, now.strftime("%B %Y")), "nothing": nothing}
 
 
 def build(out_dir, source, config, now=None, goatcounter=None, shared=None, catalogue=None):
+    """Writes one page (``config`` from page_config()), and returns every section it read: the first page reads every project,
+    so check_status() can go through them all."""
     now = now or datetime.datetime.now(datetime.timezone.utc)
     goatcounter = goatcounter_code(goatcounter)
-    sections = collect(source, config, now)
+    everything = collect(source, config, now, None if config["first"] else set(config["projects"]) | {NEW})
+    sections = on_page(everything, config)
     os.makedirs(out_dir, exist_ok=True)
     with open(os.path.join(out_dir, "index.html"), "w", encoding="utf-8") as f:
         f.write(render(sections, config, now, goatcounter, shared, catalogue))
@@ -606,12 +665,14 @@ def build(out_dir, source, config, now=None, goatcounter=None, shared=None, cata
         json.dump({"updated": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "sections": public}, f, ensure_ascii=False, indent=1)
     for name in ("roadmap.css", "roadmap.js"):
         shutil.copy(os.path.join(ROOT, "site", name), os.path.join(out_dir, name))
-    return sections
+    return everything
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Build the roadmap page from the organization's issues.")
     parser.add_argument("-o", "--out", default="_site", help="where to write the page (default _site)")
+    parser.add_argument("--page", help="which page to build, from roadmap.json's pages (default the first one)")
+    parser.add_argument("--shared", metavar="FILE", help="read the website's menu and footer from this file, not its address")
     parser.add_argument("--from", dest="source", help="read repositories and issues from this JSON file")
     parser.add_argument("--goatcounter", default=os.environ.get("GOATCOUNTER_CODE") or None,
                         help="count visits with this GoatCounter code (or set GOATCOUNTER_CODE)")
@@ -620,10 +681,14 @@ def main(argv=None):
     args = parser.parse_args(argv)
     with open(os.path.join(ROOT, "roadmap.json"), encoding="utf-8") as f:
         config = json.load(f)
+    if args.page and args.page not in config["pages"]:
+        parser.error("roadmap.json has no page %r, only %s" % (args.page, ", ".join(config["pages"])))
+    config = page_config(config, args.page)
     source = LocalSource(args.source) if args.source else GitHubSource(config["org"], os.environ.get("GITHUB_TOKEN"))
     try:
-        sections = build(args.out, source, config, goatcounter=args.goatcounter, shared=shared_parts(config),
-                         catalogue=read_catalogue(config))
+        sections = build(args.out, source, config, goatcounter=args.goatcounter,
+                         shared=shared_parts(config, (lambda url: _read(args.shared)) if args.shared else None),
+                         catalogue=read_catalogue(config) if any("categories" in g for g in config["groups"]) else {})
     except RoadmapError as e:
         sys.exit("Couldn't build the roadmap: %s" % e)
     problems = check_status(sections, config)
