@@ -154,16 +154,34 @@ def stage_of(issue, now, done_days):
 
 def page_config(config, page=None):
     """The settings for one page: everything in roadmap.json, with that page's own on top. ``elsewhere`` has the projects that
-    another page has, each with that page's address."""
+    only another page has, each with that page's address. A page with ``everything`` shows every project."""
     pages = config["pages"]
     page = page or next(iter(pages))
     out = dict(config, **pages[page])
-    out["page"], out["first"] = page, page == next(iter(pages))
-    out["projects"] = [p for g in out["groups"] for p in g.get("projects", [])]
-    out["elsewhere"] = {p: other["url"] for name, other in pages.items() if name != page
-                        for g in other["groups"] for p in g.get("projects", [])}
-    out["other_url"] = pages[out["other"]["page"]]["url"]
+    out["page"], out["all"] = page, out.get("everything", False)
+    out["first"] = page == next(iter(pages))
+    out["groups"] = [dict(g, projects=_projects(pages[g["page"]])) if "page" in g else g for g in out["groups"]]
+    out["projects"] = _projects(out)
+    out["elsewhere"] = {} if out["all"] else {p: other["url"] for name, other in pages.items() if name != page for p in _projects(other)}
+    if out["all"]:                 # the other pages' icons and names, from their own addresses
+        extra = {}
+        for other in pages.values():
+            for p, entry in other.get("extra", {}).items():
+                extra[p] = dict(entry, **({"icon": urllib.parse.urljoin(other["url"], entry["icon"])} if entry.get("icon") else {}))
+        out["extra"] = extra
     return out
+
+
+def _projects(page):
+    """The projects a page names in its own groups."""
+    return [p for g in page["groups"] for p in g.get("projects", [])]
+
+
+def other_pages(config):
+    """The sentence under a page's introduction, with its links to the other pages."""
+    parts = re.split(r"\{([\w-]+):([^}]+)\}", config["other"])
+    return "".join(esc(text) + ('<a href="%s">%s</a>' % (esc(config["pages"][page]["url"]), esc(words)) if page else "")
+                   for text, page, words in zip(parts[::3], parts[1::3] + [None], parts[2::3] + [None]))
 
 
 def on_page(sections, config):
@@ -175,13 +193,13 @@ def on_page(sections, config):
             stages = {k: [i for i in items if _on_page(i["areas"], config, known)] for k, items in s["stages"].items()}
             if any(stages.values()):
                 out.append(dict(s, stages=stages))
-        elif s["repo"] in config["projects"] if not config["first"] else s["repo"] not in config["elsewhere"]:
+        elif config["all"] or (s["repo"] not in config["elsewhere"] if config["first"] else s["repo"] in config["projects"]):
             out.append(s)
     return out
 
 
 def _on_page(areas, config, known):
-    """Whether an issue's areas put it on this page. One with no area that a page knows is on both."""
+    """Whether an issue's areas put it on this page. One with no area that a page knows is on every page."""
     areas = [a for a in areas if a in known]
     return not areas or any(a in config["areas"] for a in areas)
 
@@ -622,7 +640,7 @@ def render(sections, config, now, goatcounter=None, shared=None, catalogue=None)
 %(back)s<h1>%(title)s</h1>
 <p class="intro">%(intro)s Have an idea, or found a problem?
 <a href="%(idea)s">Tell us</a>.</p>
-<p class="intro">%(other)s <a href="%(other_url)s">%(other_link)s</a>.</p>
+<p class="intro">%(other)s</p>
 </div></header>
 <main id="main" class="wrap"%(elsewhere)s>
 %(nothing)s%(controls)s
@@ -635,10 +653,9 @@ def render(sections, config, now, goatcounter=None, shared=None, catalogue=None)
 </body>
 </html>
 """ % {"colors": esc(config["colors"]), "about": esc(config["about"]), "intro": esc(config["intro"]),
-       "other": esc(config["other"]["text"]), "other_link": esc(config["other"]["link"]), "other_url": esc(config["other_url"]),
-       # Old links to a project that moved to the other page go on to it (roadmap.js).
-       "elsewhere": ' data-elsewhere="%s" data-other="%s"' % (esc(" ".join(config["elsewhere"])), esc(config["other_url"]))
-                    if config["elsewhere"] else "",
+       "other": other_pages(config),
+       # Old links to a project that moved to another website's page go on to it (roadmap.js).
+       "elsewhere": ' data-elsewhere="%s"' % esc(" ".join("%s=%s" % x for x in config["elsewhere"].items())) if config["elsewhere"] else "",
        "title": esc(config["title"]), "name": esc(config["name"]), "maker": esc(config["maker"]), "url": esc(config["url"]),
        "head": head, "menu": menu, "footer": footer, "back": back, "idea": esc(idea_url), "controls": controls,
        "started": _now(groups), "body": body,
@@ -650,7 +667,7 @@ def build(out_dir, source, config, now=None, goatcounter=None, shared=None, cata
     so check_status() can go through them all."""
     now = now or datetime.datetime.now(datetime.timezone.utc)
     goatcounter = goatcounter_code(goatcounter)
-    everything = collect(source, config, now, None if config["first"] else set(config["projects"]) | {NEW})
+    everything = collect(source, config, now, None if config["first"] or config["all"] else set(config["projects"]) | {NEW})
     sections = on_page(everything, config)
     os.makedirs(out_dir, exist_ok=True)
     with open(os.path.join(out_dir, "index.html"), "w", encoding="utf-8") as f:

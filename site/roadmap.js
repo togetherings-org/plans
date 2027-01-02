@@ -206,9 +206,11 @@
   // A link to a project (/plans/#lit) opens its row.
   function linked() {
     var id = location.hash.slice(1), row = id && document.getElementById(id);
-    // A project that moved to the other website's page: old links still find it.
-    var main = document.getElementById("main"), moved = (main.getAttribute("data-elsewhere") || "").split(" ");
-    if (id && !row && moved.indexOf(id) >= 0) return location.replace(main.getAttribute("data-other") + "#" + id);
+    // A project that's on another website's page ("front-desk=https://..."): old links still find it.
+    var moved = (document.getElementById("main").getAttribute("data-elsewhere") || "").split(" ").filter(function (m) {
+      return id && m.split("=")[0] === id;
+    })[0];
+    if (moved && !row) return location.replace(moved.slice(id.length + 1) + "#" + id);
     if (!row || rows.indexOf(row) < 0) return;
     if (row.hidden) showEverything();
     row.open = true;

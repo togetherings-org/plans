@@ -2,8 +2,8 @@
 
 Where Togetherings plans its games and tools: what's in progress, what's planned, ideas, and how each one stands.
 
-- **The roadmap pages,** built from the issues of every repository: <https://faya.games/plans/> for the games and lessons, and
-  <https://faya.spot/site/plans/> for Faya Spot and its projects.
+- **The roadmap pages,** built from the issues of every repository: <https://togetherings.org/plans/> has
+  everything, <https://faya.games/plans/> has the games and lessons, and <https://faya.spot/site/plans/> has Faya Spot and its projects.
 - **Have an idea, or found a problem?** [Open an issue here](https://github.com/togetherings-org/plans/issues/new/choose),
   or in the game's own repository if you know which one it's about.
 
@@ -71,17 +71,19 @@ Each issue here has an area label, so ideas for many different things stay easy 
 roadmap page. There, each area is a row under **New things**, with the names in `roadmap.json` (`areas`), and GitHub can filter
 by them (`label:"area: server"`). Issues in a project's own repository don't need one: the repository says what they're about.
 
+Togetherings' page shows every issue, whatever its area.
+
 | Label | What goes there | Shows on |
 |---|---|---|
 | `area: games` | New games | Faya Games |
 | `area: lessons` | New lessons and subjects | Faya Games |
 | `area: all games` | Features every game shares, through Edugame Kit, Edugame Hub, or the website | Faya Games |
 | `area: server` | The box (a Faya Spot, or any Internet-in-a-Box) and the programs on it | Faya Spot |
-| `area: organization` | GitHub and how the project runs | Both |
+| `area: organization` | GitHub and how the project runs | Only Togetherings |
 
 **An issue that belongs to both gets a label for each,** such as `area: lessons` and `area: server` for a reading program on the
-box. It shows on both pages. Something that would only run on a box some day, like a new game, needs just its own.
-An issue with no area label shows on both pages, under Other ideas.
+box. It shows on both of their pages. Something that would only run on a box some day, like a new game, needs just its own.
+An issue with no area label shows on every page, under Other ideas.
 
 ### Sub-issues
 
@@ -118,11 +120,11 @@ Don't delete the release or its tag, unless using it could do harm: anything tha
 
 ## How it works
 
-- **Two pages,** one for each website (`pages` in `roadmap.json`). Faya Spot's page has the projects named there, and
-  Faya Games' page has every other project. Each links to the other, and old links such as `faya.games/plans/#front-desk` go on to
-  the right one. A new project for Faya Spot has to be added to `projects` there.
+- **Three pages,** one for each website (`pages` in `roadmap.json`). Faya Spot's page has the projects named there,
+  Faya Games' page has every other project, and Togetherings' page has everything. Each links to the others, and old links such as `faya.games/plans/#front-desk` go on to
+  the right one. A new project for Faya Spot has to be added to `projects` there, which puts it in its group on Togetherings' page too.
 - **`tools/build_roadmap.py`** reads every public repository's issues and writes one page (standard library only;
-  settings in `roadmap.json`). `--page faya-spot` writes Faya Spot's. Tests: `python -m unittest discover -s tests`. To see it with sample issues:
+  settings in `roadmap.json`). `--page faya-spot` or `--page togetherings` writes another one. Tests: `python -m unittest discover -s tests`. To see it with sample issues:
   `python tools/build_roadmap.py -o _site --from tests/fixtures/issues.json`.
 - **Lessons, games, or tools:** the page puts each project in the same group as the website, with the same name, icon,
   and order, from <https://faya.games/catalogue.json>. So a change to the website's `catalogue.json`, or to a
@@ -130,16 +132,16 @@ Don't delete the release or its tag, unless using it could do harm: anything tha
   which isn't in the catalogue. If the catalogue can't be read, every project is under one heading.
 - **Searching the page** looks in titles, tags, project names, and issue numbers (`#48`, or `lit 48`), and in the
   descriptions: the words in each are in `search.json`, which loads when someone starts to search.
-- **Faya Spot's page is published with its website,** by [faya-spot](https://github.com/togetherings-org/faya-spot)'s own
-  `pages.yml`, which gets this repository and runs the script. It has the names and icons in `roadmap.json`, and the menu and
-  footer of `faya.spot/site`, and isn't counted by GoatCounter.
+- **The other two are published with their websites,** by the `pages.yml` in [faya-spot](https://github.com/togetherings-org/faya-spot)
+  and [togetherings.org](https://github.com/togetherings-org/togetherings.org), which get this repository and run the script. They
+  have the menu, footer, and visit counter of those websites. Faya Spot's has the names and icons in `roadmap.json`.
 - **The menu, footer, and visit counter** of Faya Games' page are the website's: the build puts in what's in
   <https://faya.games/shared.json>. Change them in
   [togetherings-org.github.io](https://github.com/togetherings-org/togetherings-org.github.io), and this page has the
   change a few minutes after the website is published, which has it built again. If the website can't be read, the page has a plain link back instead.
 - **`.github/workflows/pages.yml`** builds and publishes the page when something is merged here, when an issue here
   changes, when another repository says one of its issues changed, when the website is published, and once a day. Each time, it also
-  has Faya Spot's page built again.
+  has the other two pages built again.
 - **`.github/workflows/track-issues.yml`** is what every repository does when one of its issues changes: it asks
   for the page to be built again. Each repository calls it from a small
   `.github/workflows/plans.yml` (a copy of `templates/plans.yml`), so changes made here reach them all.
@@ -149,7 +151,7 @@ Don't delete the release or its tag, unless using it could do harm: anything tha
 The workflows use a GitHub App that belongs to the organization, **Togetherings plans**. Its key doesn't expire:
 each time a workflow runs, it makes a token that lasts an hour at most and can only reach this
 repository, to ask for the page to be built again. (The website's token can reach the `.github` repository too, whose
-profile page it also keeps up to date, and this repository's own token can only reach faya-spot, to have its page built again.)
+profile page it also keeps up to date, and this repository's own token can only reach faya-spot and togetherings.org, to have their pages built again.)
 
 The app needs **Repository > Contents: read and write**, and nothing else. It's installed on all the organization's
 repositories.
